@@ -184,8 +184,28 @@
                                     <option value="ไทยพาณิชย์ (SCB)">ไทยพาณิชย์ (SCB)</option>
                                     <option value="กรุงไทย (KTB)">กรุงไทย (KTB)</option>
                                     <option value="กรุงเทพ (BBL)">กรุงเทพ (BBL)</option>
-                                    <option value="กรุงศรี (BAY)">กรุงศรี (BAY)</option>
+                                    <option value="กรุงศรีอยุธยา (BAY)">กรุงศรีอยุธยา (BAY)</option>
+                                    <option value="ทหารไทยธนชาต (ttb)">ทหารไทยธนชาต (ttb)</option>
                                     <option value="ออมสิน (GSB)">ออมสิน (GSB)</option>
+                                    <option value="ธ.ก.ส. (BAAC)">ธ.ก.ส. (BAAC)</option>
+                                    <option value="อาคารสงเคราะห์ (GHB)">อาคารสงเคราะห์ (GHB)</option>
+                                    <option value="เกียรตินาคินภัทร (KKP)">เกียรตินาคินภัทร (KKP)</option>
+                                    <option value="ซีไอเอ็มบี ไทย (CIMBT)">ซีไอเอ็มบี ไทย (CIMBT)</option>
+                                    <option value="ทิสโก้ (TISCO)">ทิสโก้ (TISCO)</option>
+                                    <option value="ยูโอบี (UOB)">ยูโอบี (UOB)</option>
+                                    <option value="แลนด์ แอนด์ เฮ้าส์ (LH Bank)">แลนด์ แอนด์ เฮ้าส์ (LH Bank)</option>
+                                    <option value="ไอซีบีซี (ไทย) (ICBC)">ไอซีบีซี (ไทย) (ICBC)</option>
+                                    <option value="ไทยเครดิต (TCRB)">ไทยเครดิต (TCRB)</option>
+                                    <option value="อิสลามแห่งประเทศไทย (IBANK)">อิสลามแห่งประเทศไทย (IBANK)</option>
+                                    <option value="พัฒนาวิสาหกิจขนาดกลางและขนาดย่อม (SME D Bank)">SME D Bank</option>
+                                    <option value="เพื่อการส่งออกและนำเข้า (EXIM Bank)">EXIM Bank</option>
+                                    <option value="ซิตี้แบงก์ (Citibank)">ซิตี้แบงก์ (Citibank)</option>
+                                    <option value="สแตนดาร์ดชาร์เตอร์ด (SCBT)">สแตนดาร์ดชาร์เตอร์ด (SCBT)</option>
+                                    <option value="เอชเอสบีซี (HSBC)">เอชเอสบีซี (HSBC)</option>
+                                    <option value="เจพีมอร์แกน เชส (JPM)">เจพีมอร์แกน เชส (JPM)</option>
+                                    <option value="ธนาคารแห่งประเทศจีน (BOC)">ธนาคารแห่งประเทศจีน (BOC)</option>
+                                    <option value="เมกะ สากลพาณิชย์ (Mega ICBC)">เมกะ สากลพาณิชย์ (Mega ICBC)</option>
+                                    <option value="พร้อมเพย์ / ทรูมันนี่ (PromptPay/TrueMoney)">พร้อมเพย์ / ทรูมันนี่</option>
                                     <option value="อื่นๆ">อื่นๆ / ไม่ระบุ</option>
                                 </select>
                             </div>
@@ -210,11 +230,11 @@
                             <div>
                                 <label class="text-xs text-slate-500">หมวดหมู่</label>
                                 <select id="detectedCategory" class="w-full mt-0.5 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-sm">
-                                    <option value="ทั่วไป">ทั่วไป</option>
+                                    <option value="รายรับหน้าร้าน">รายรับหน้าร้าน</option>
                                     <option value="ค่าสินค้า">ค่าสินค้า</option>
                                     <option value="ค่าขนส่ง">ค่าขนส่ง</option>
                                     <option value="ค่าน้ำมัน">ค่าน้ำมัน</option>
-                                    <option value="อื่นๆ">อื่นๆ</option>
+                                    <option value="ทั่วไป">ทั่วไป</option>
                                 </select>
                             </div>
                         </div>
@@ -286,15 +306,36 @@
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
                     <h3 class="text-base sm:text-lg font-semibold text-slate-800">📋 ประวัติการบันทึกสลิปย้อนหลัง</h3>
                     <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                        <input type="text" id="searchKeyword" placeholder="🔍 ค้นหาชื่อผู้โอน / ผู้รับ / หมายเหตุ..." class="w-full sm:w-56 px-3 py-1.5 border border-slate-200 rounded-lg text-xs sm:text-sm bg-slate-50 focus:outline-none focus:border-teal-500">
                         <select id="filterBank" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs sm:text-sm bg-slate-50">
                             <option value="ALL">ทุกธนาคาร</option>
                             <option value="กสิกรไทย (KBANK)">กสิกรไทย (KBANK)</option>
                             <option value="ไทยพาณิชย์ (SCB)">ไทยพาณิชย์ (SCB)</option>
                             <option value="กรุงไทย (KTB)">กรุงไทย (KTB)</option>
                             <option value="กรุงเทพ (BBL)">กรุงเทพ (BBL)</option>
-                            <option value="กรุงศรี (BAY)">กรุงศรี (BAY)</option>
+                            <option value="กรุงศรีอยุธยา (BAY)">กรุงศรีอยุธยา (BAY)</option>
+                            <option value="ทหารไทยธนชาต (ttb)">ทหารไทยธนชาต (ttb)</option>
                             <option value="ออมสิน (GSB)">ออมสิน (GSB)</option>
-                            <option value="อื่นๆ">อื่นๆ</option>
+                            <option value="ธ.ก.ส. (BAAC)">ธ.ก.ส. (BAAC)</option>
+                            <option value="อาคารสงเคราะห์ (GHB)">อาคารสงเคราะห์ (GHB)</option>
+                            <option value="เกียรตินาคินภัทร (KKP)">เกียรตินาคินภัทร (KKP)</option>
+                            <option value="ซีไอเอ็มบี ไทย (CIMBT)">ซีไอเอ็มบี ไทย (CIMBT)</option>
+                            <option value="ทิสโก้ (TISCO)">ทิสโก้ (TISCO)</option>
+                            <option value="ยูโอบี (UOB)">ยูโอบี (UOB)</option>
+                            <option value="แลนด์ แอนด์ เฮ้าส์ (LH Bank)">แลนด์ แอนด์ เฮ้าส์ (LH Bank)</option>
+                            <option value="ไอซีบีซี (ไทย) (ICBC)">ไอซีบีซี (ไทย) (ICBC)</option>
+                            <option value="ไทยเครดิต (TCRB)">ไทยเครดิต (TCRB)</option>
+                            <option value="อิสลามแห่งประเทศไทย (IBANK)">อิสลามแห่งประเทศไทย (IBANK)</option>
+                            <option value="พัฒนาวิสาหกิจขนาดกลางและขนาดย่อม (SME D Bank)">SME D Bank</option>
+                            <option value="เพื่อการส่งออกและนำเข้า (EXIM Bank)">EXIM Bank</option>
+                            <option value="ซิตี้แบงก์ (Citibank)">ซิตี้แบงก์ (Citibank)</option>
+                            <option value="สแตนดาร์ดชาร์เตอร์ด (SCBT)">สแตนดาร์ดชาร์เตอร์ด (SCBT)</option>
+                            <option value="เอชเอสบีซี (HSBC)">เอชเอสบีซี (HSBC)</option>
+                            <option value="เจพีมอร์แกน เชส (JPM)">เจพีมอร์แกน เชส (JPM)</option>
+                            <option value="ธนาคารแห่งประเทศจีน (BOC)">ธนาคารแห่งประเทศจีน (BOC)</option>
+                            <option value="เมกะ สากลพาณิชย์ (Mega ICBC)">เมกะ สากลพาณิชย์ (Mega ICBC)</option>
+                            <option value="พร้อมเพย์ / ทรูมันนี่ (PromptPay/TrueMoney)">พร้อมเพย์ / ทรูมันนี่</option>
+                            <option value="อื่นๆ">อื่นๆ / ไม่ระบุ</option>
                         </select>
                         <input type="month" id="filterMonth" class="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs sm:text-sm bg-slate-50">
                         <button id="clearFilterBtn" class="px-3 py-1.5 text-xs bg-slate-200 hover:bg-slate-300 rounded-lg">ล้าง</button>
@@ -366,19 +407,39 @@
                         <option value="ไทยพาณิชย์ (SCB)">ไทยพาณิชย์ (SCB)</option>
                         <option value="กรุงไทย (KTB)">กรุงไทย (KTB)</option>
                         <option value="กรุงเทพ (BBL)">กรุงเทพ (BBL)</option>
-                        <option value="กรุงศรี (BAY)">กรุงศรี (BAY)</option>
+                        <option value="กรุงศรีอยุธยา (BAY)">กรุงศรีอยุธยา (BAY)</option>
+                        <option value="ทหารไทยธนชาต (ttb)">ทหารไทยธนชาต (ttb)</option>
                         <option value="ออมสิน (GSB)">ออมสิน (GSB)</option>
+                        <option value="ธ.ก.ส. (BAAC)">ธ.ก.ส. (BAAC)</option>
+                        <option value="อาคารสงเคราะห์ (GHB)">อาคารสงเคราะห์ (GHB)</option>
+                        <option value="เกียรตินาคินภัทร (KKP)">เกียรตินาคินภัทร (KKP)</option>
+                        <option value="ซีไอเอ็มบี ไทย (CIMBT)">ซีไอเอ็มบี ไทย (CIMBT)</option>
+                        <option value="ทิสโก้ (TISCO)">ทิสโก้ (TISCO)</option>
+                        <option value="ยูโอบี (UOB)">ยูโอบี (UOB)</option>
+                        <option value="แลนด์ แอนด์ เฮ้าส์ (LH Bank)">แลนด์ แอนด์ เฮ้าส์ (LH Bank)</option>
+                        <option value="ไอซีบีซี (ไทย) (ICBC)">ไอซีบีซี (ไทย) (ICBC)</option>
+                        <option value="ไทยเครดิต (TCRB)">ไทยเครดิต (TCRB)</option>
+                        <option value="อิสลามแห่งประเทศไทย (IBANK)">อิสลามแห่งประเทศไทย (IBANK)</option>
+                        <option value="พัฒนาวิสาหกิจขนาดกลางและขนาดย่อม (SME D Bank)">SME D Bank</option>
+                        <option value="เพื่อการส่งออกและนำเข้า (EXIM Bank)">EXIM Bank</option>
+                        <option value="ซิตี้แบงก์ (Citibank)">ซิตี้แบงก์ (Citibank)</option>
+                        <option value="สแตนดาร์ดชาร์เตอร์ด (SCBT)">สแตนดาร์ดชาร์เตอร์ด (SCBT)</option>
+                        <option value="เอชเอสบีซี (HSBC)">เอชเอสบีซี (HSBC)</option>
+                        <option value="เจพีมอร์แกน เชส (JPM)">เจพีมอร์แกน เชส (JPM)</option>
+                        <option value="ธนาคารแห่งประเทศจีน (BOC)">ธนาคารแห่งประเทศจีน (BOC)</option>
+                        <option value="เมกะ สากลพาณิชย์ (Mega ICBC)">เมกะ สากลพาณิชย์ (Mega ICBC)</option>
+                        <option value="พร้อมเพย์ / ทรูมันนี่ (PromptPay/TrueMoney)">พร้อมเพย์ / ทรูมันนี่</option>
                         <option value="อื่นๆ">อื่นๆ / ไม่ระบุ</option>
                     </select>
                 </div>
                 <div>
                     <label class="text-xs text-slate-500">หมวดหมู่</label>
                     <select id="editCategory" class="w-full mt-0.5 px-2.5 py-1.5 border border-slate-300 rounded-lg text-sm">
+                        <option value="รายรับหน้าร้าน">รายรับหน้าร้าน</option>
+                        <option value="ค่าสินค้า">ค่าสินค้า</option>
+                        <option value="ค่าขนส่ง">ค่าขนส่ง</option>
+                        <option value="ค่าน้ำมัน">ค่าน้ำมัน</option>
                         <option value="ทั่วไป">ทั่วไป</option>
-                              <option value="ค่าสินค้า">ค่าสินค้า</option>
-                              <option value="ค่าขนส่ง">ค่าขนส่ง</option>
-                              <option value="ค่าน้ำมัน">ค่าน้ำมัน</option>
-                              <option value="อื่นๆ">อื่นๆ</option>
                     </select>
                 </div>
             </div>
@@ -754,7 +815,7 @@
             finally { btn.disabled = false; btn.innerText = '💾 บันทึกการแก้ไข'; }
         }
 
-        // ลบรายการสลิป (ตัด confirm() ออกเพื่อไม่ให้โดน Google Sites iframe บล็อก)
+        // ลบรายการสลิป (ตัด confirm() ออกเพื่อไม่ให้โดนบล็อก)
         async function deleteRecord(id) {
             showStatusPopup('success', 'กำลังลบรายการ...', 'กำลังส่งคำสั่งลบ ID: ' + id, true);
             try {
@@ -819,11 +880,20 @@
             const tbody = document.getElementById('slipTableBody');
             const fBank = document.getElementById('filterBank').value;
             const fMonth = document.getElementById('filterMonth').value;
-            lastFilteredRecords = records.filter(i => (fBank === 'ALL' || i.bank === fBank) && (!fMonth || i.date.startsWith(fMonth)));
+            const keyword = (document.getElementById('searchKeyword')?.value || '').trim().toLowerCase();
+
+            lastFilteredRecords = records.filter(i => {
+                const matchBank = (fBank === 'ALL' || i.bank === fBank);
+                const matchMonth = (!fMonth || i.date.startsWith(fMonth));
+                const matchKeyword = !keyword || [i.sender, i.receiver, i.note, i.category, i.ownerName, i.bank]
+                    .some(val => String(val || '').toLowerCase().includes(keyword));
+                return matchBank && matchMonth && matchKeyword;
+            });
+
             tbody.innerHTML = '';
 
             if (lastFilteredRecords.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">ยังไม่มีข้อมูลรายการสลิป</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">ไม่พบรายการที่ตรงกับเงื่อนไข</td></tr>`;
                 return;
             }
             lastFilteredRecords.forEach(item => {
@@ -853,11 +923,13 @@
             });
         }
 
+        document.getElementById('searchKeyword').addEventListener('input', updateDashboard);
         document.getElementById('filterBank').addEventListener('change', updateDashboard);
         document.getElementById('filterMonth').addEventListener('change', updateDashboard);
         document.getElementById('clearFilterBtn').addEventListener('click', () => {
             document.getElementById('filterBank').value = 'ALL';
             document.getElementById('filterMonth').value = '';
+            document.getElementById('searchKeyword').value = '';
             updateDashboard();
         });
 
@@ -1118,12 +1190,38 @@
 
         function detectBank(text, qrData) {
             const c = (text + ' ' + (qrData || '')).toUpperCase();
-            if (c.includes('KBANK') || c.includes('กสิกร') || c.includes('K PLUS')) return 'กสิกรไทย (KBANK)';
-            if (c.includes('SCB') || c.includes('ไทยพาณิชย์')) return 'ไทยพาณิชย์ (SCB)';
-            if (c.includes('KTB') || c.includes('กรุงไทย')) return 'กรุงไทย (KTB)';
-            if (c.includes('BBL') || c.includes('กรุงเทพ')) return 'กรุงเทพ (BBL)';
-            if (c.includes('BAY') || c.includes('กรุงศรี') || c.includes('KMA')) return 'กรุงศรี (BAY)';
-            if (c.includes('GSB') || c.includes('ออมสิน') || c.includes('MYMO')) return 'ออมสิน (GSB)';
+            const rules = [
+                { name: 'กสิกรไทย (KBANK)', keys: ['KBANK', 'K PLUS', 'KPLUS', 'กสิกร'] },
+                { name: 'ไทยพาณิชย์ (SCB)', keys: ['SCB', 'SCB EASY', 'ไทยพาณิชย์', 'แม่มณี'] },
+                { name: 'กรุงไทย (KTB)', keys: ['KTB', 'KRUNGTHAI', 'NEXT', 'กรุงไทย', 'เป๋าตัง'] },
+                { name: 'กรุงเทพ (BBL)', keys: ['BBL', 'BUALUANG', 'กรุงเทพ', 'บัวหลวง'] },
+                { name: 'กรุงศรีอยุธยา (BAY)', keys: ['BAY', 'KMA', 'KRUNGSRI', 'กรุงศรี'] },
+                { name: 'ทหารไทยธนชาต (ttb)', keys: ['TTB', 'TMB', 'TBANK', 'TTB TOUCH', 'ทหารไทย', 'ธนชาต'] },
+                { name: 'ออมสิน (GSB)', keys: ['GSB', 'MYMO', 'ออมสิน'] },
+                { name: 'ธ.ก.ส. (BAAC)', keys: ['BAAC', 'A-MOBILE', 'ธ.ก.ส.', 'ธกส', 'เพื่อการเกษตร'] },
+                { name: 'อาคารสงเคราะห์ (GHB)', keys: ['GHB', 'GHB ALL', 'ธอส', 'อาคารสงเคราะห์'] },
+                { name: 'เกียรตินาคินภัทร (KKP)', keys: ['KKP', 'KKP MOBILE', 'เกียรตินาคิน', 'ภัทร'] },
+                { name: 'ซีไอเอ็มบี ไทย (CIMBT)', keys: ['CIMB', 'CIMBT', 'ซีไอเอ็มบี'] },
+                { name: 'ทิสโก้ (TISCO)', keys: ['TISCO', 'ทิสโก้'] },
+                { name: 'ยูโอบี (UOB)', keys: ['UOB', 'TMRW', 'ยูโอบี'] },
+                { name: 'แลนด์ แอนด์ เฮ้าส์ (LH Bank)', keys: ['LHBANK', 'LH BANK', 'LHB YOU', 'แลนด์ แอนด์ เฮ้าส์'] },
+                { name: 'ไอซีบีซี (ไทย) (ICBC)', keys: ['ICBC', 'ไอซีบีซี'] },
+                { name: 'ไทยเครดิต (TCRB)', keys: ['TCRB', 'ALPHA', 'ไทยเครดิต'] },
+                { name: 'อิสลามแห่งประเทศไทย (IBANK)', keys: ['IBANK', 'ISBT', 'อิสลาม'] },
+                { name: 'พัฒนาวิสาหกิจขนาดกลางและขนาดย่อม (SME D Bank)', keys: ['SMED', 'SME D', 'พัฒนาวิสาหกิจ'] },
+                { name: 'เพื่อการส่งออกและนำเข้า (EXIM Bank)', keys: ['EXIM', 'ส่งออกและนำเข้า'] },
+                { name: 'ซิตี้แบงก์ (Citibank)', keys: ['CITI', 'CITIBANK', 'ซิตี้แบงก์'] },
+                { name: 'สแตนดาร์ดชาร์เตอร์ด (SCBT)', keys: ['SCBT', 'STANDARD CHARTERED', 'สแตนดาร์ดชาร์เตอร์ด'] },
+                { name: 'เอชเอสบีซี (HSBC)', keys: ['HSBC', 'เอชเอสบีซี'] },
+                { name: 'เจพีมอร์แกน เชส (JPM)', keys: ['JPM', 'JPMORGAN', 'เจพีมอร์แกน'] },
+                { name: 'ธนาคารแห่งประเทศจีน (BOC)', keys: ['BANK OF CHINA', 'BOC', 'ประเทศจีน'] },
+                { name: 'เมกะ สากลพาณิชย์ (Mega ICBC)', keys: ['MEGA ICBC', 'เมกะ'] },
+                { name: 'พร้อมเพย์ / ทรูมันนี่ (PromptPay/TrueMoney)', keys: ['TRUEMONEY', 'TRUE MONEY', 'PROMPTPAY', 'ทรูมันนี่', 'พร้อมเพย์'] }
+            ];
+
+            for (const rule of rules) {
+                if (rule.keys.some(k => c.includes(k))) return rule.name;
+            }
             return 'อื่นๆ';
         }
 
