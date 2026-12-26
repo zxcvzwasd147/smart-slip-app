@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
     <title>Smart Slip Accounting — Enterprise Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>tailwind.config = { darkMode: 'class' };</script>
@@ -17,25 +17,45 @@
             color: #0f172a;
             margin: 0; padding: 0; width: 100%; min-height: 100dvh; overflow-x: hidden;
             scroll-behavior: smooth;
+            -webkit-tap-highlight-color: transparent;
         }
         html.dark body { background-color: #020617; color: #f1f5f9; }
         html.dark .card-surface { background-color: #0f172a; border-color: #1e293b; }
-        html.dark aside { background-color: #0f172a; border-color: #1e293b; }
-        html.dark header { background-color: rgba(15, 23, 42, 0.88); border-color: #1e293b; }
+        html.dark aside, html.dark #mobileDrawer { background-color: #0f172a; border-color: #1e293b; }
+        html.dark header { background-color: rgba(15, 23, 42, 0.9); border-color: #1e293b; }
 
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-        /* Animation & Micro-interactions */
+        /* ===== Animations (GPU-friendly: transform & opacity only) ===== */
         .loader {
             border: 3px solid #e2e8f0; border-top: 3px solid #0d9488;
-            border-radius: 50%; width: 24px; height: 24px; animation: spin 0.9s linear infinite;
+            border-radius: 50%; width: 22px; height: 22px; animation: spin 0.85s linear infinite;
         }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        @keyframes popIn { 0% { transform: scale(0.92); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-        @keyframes fadeUp { 0% { transform: translateY(10px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
-        .animate-pop { animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-        .animate-fade-up { animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes popIn {
+            0% { transform: scale(0.92) translateY(8px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        @keyframes fadeUp {
+            0% { transform: translateY(12px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes rippleAnim {
+            to { transform: scale(3.5); opacity: 0; }
+        }
+        @keyframes shimmerSweep {
+            0% { transform: translateX(-120%) skewX(-20deg); }
+            100% { transform: translateX(220%) skewX(-20deg); }
+        }
+        @keyframes toastSlide {
+            0% { transform: translateY(18px) scale(0.96); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        .animate-pop { animation: popIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-fade-up { animation: fadeUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) both; }
+        .animate-toast { animation: toastSlide 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
         .card-surface {
             background: #ffffff;
@@ -43,30 +63,109 @@
             box-shadow: 0 2px 6px -2px rgb(15 23 42 / 0.04);
             transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
         }
-        .kpi-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 12px 24px -8px rgb(13 148 136 / 0.14);
-            border-color: #99f6e4;
-        }
-        html.dark .kpi-card:hover {
-            border-color: #115e59;
-            box-shadow: 0 12px 24px -8px rgb(20 184 166 / 0.18);
+        @media (hover: hover) {
+            .kpi-card:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 12px 24px -8px rgb(13 148 136 / 0.16);
+                border-color: #99f6e4;
+            }
+            html.dark .kpi-card:hover {
+                border-color: #115e59;
+                box-shadow: 0 12px 24px -8px rgb(20 184 166 / 0.2);
+            }
+            .btn-motion:hover:not(:disabled) {
+                transform: translateY(-1.5px);
+                box-shadow: 0 6px 14px -4px rgb(15 23 42 / 0.16);
+            }
         }
 
-        /* ปุ่มมีลูกเล่นเคลื่อนไหว */
+        /* ปุ่มมีลูกเล่นกดยุบ + คลื่นน้ำ (Ripple) */
         .btn-motion {
-            transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, background-color 0.18s ease;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, background-color 0.18s ease;
         }
-        .btn-motion:hover:not(:disabled) {
-            transform: translateY(-1.5px);
-            box-shadow: 0 6px 14px -4px rgb(15 23 42 / 0.16);
+        .btn-motion:active:not(:disabled) { transform: scale(0.95); }
+        .ripple-wave {
+            position: absolute;
+            border-radius: 50%;
+            transform: scale(0);
+            background: rgba(255, 255, 255, 0.38);
+            pointer-events: none;
+            animation: rippleAnim 0.55s ease-out forwards;
         }
-        .btn-motion:active:not(:disabled) {
-            transform: scale(0.95);
+        .ripple-dark { background: rgba(15, 23, 42, 0.12); }
+
+        /* แสงกวาดผ่านปุ่มหลัก (Shimmer) */
+        .btn-shimmer::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 45%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+            transform: translateX(-120%) skewX(-20deg);
+            pointer-events: none;
+        }
+        .btn-shimmer:hover::after { animation: shimmerSweep 0.75s ease forwards; }
+
+        /* สวิตช์สลับโหมดมืด (Toggle Pill) */
+        .theme-switch {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            width: 50px;
+            height: 28px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .theme-switch input { opacity: 0; width: 0; height: 0; }
+        .theme-slider {
+            position: absolute;
+            inset: 0;
+            background: #e2e8f0;
+            border-radius: 999px;
+            transition: background-color 0.25s ease;
+            border: 1px solid #cbd5e1;
+        }
+        .theme-thumb {
+            position: absolute;
+            top: 2px; left: 2px;
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            background: #ffffff;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px;
+            box-shadow: 0 2px 4px rgba(15,23,42,0.18);
+            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .theme-switch input:checked + .theme-slider {
+            background: #0f766e;
+            border-color: #14b8a6;
+        }
+        .theme-switch input:checked + .theme-slider .theme-thumb {
+            transform: translateX(22px);
+            background: #0f172a;
+        }
+
+        /* สไลด์บาร์เมนูมือถือ (Mobile Drawer) */
+        #mobileDrawer {
+            transform: translateX(-100%);
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #mobileDrawer.open { transform: translateX(0); }
+        #mobileDrawerOverlay {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.24s ease;
+        }
+        #mobileDrawerOverlay.open {
+            opacity: 1;
+            pointer-events: auto;
         }
 
         @media print {
-            aside, header, #uploadSlipCard, #adminBanner, #paginationBar, .no-print, button, select, input { display: none !important; }
+            aside, header, #mobileDrawer, #mobileDrawerOverlay, #mobileFab, #uploadSlipCard,
+            #adminBanner, #paginationBar, #slipMobileList, .no-print, button, select, input { display: none !important; }
+            #desktopTableWrap { display: block !important; }
             body, main { background: #fff !important; color: #000 !important; padding: 0 !important; margin: 0 !important; }
             .card-surface { border: 1px solid #cbd5e1 !important; box-shadow: none !important; break-inside: avoid; }
         }
@@ -74,8 +173,11 @@
 </head>
 <body class="antialiased">
 
+    <!-- Toast แจ้งเตือนสั้นๆ มุมล่าง -->
+    <div id="toastContainer" class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[75] flex flex-col items-center gap-2 pointer-events-none px-4 w-full max-w-sm"></div>
+
     <!-- ป๊อปอัปแจ้งเตือนสถานะ -->
-    <div id="statusPopupModal" class="hidden fixed inset-0 bg-slate-950/50 z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
+    <div id="statusPopupModal" class="hidden fixed inset-0 bg-slate-950/55 z-[70] flex items-center justify-center p-4 backdrop-blur-sm">
         <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 dark:border-slate-800 text-center space-y-4 animate-pop">
             <div id="popupIconCircle" class="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center text-2xl">✅</div>
             <div class="space-y-1">
@@ -87,7 +189,92 @@
         </div>
     </div>
 
-    <!-- ส่วนที่ 1: หน้าต่างเข้าสู่ระบบ & สมัครสมาชิก (Split-Screen UI) -->
+    <!-- Popup ยืนยันก่อนลบรายการ -->
+    <div id="confirmDeleteModal" class="hidden fixed inset-0 bg-slate-950/60 z-[65] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 dark:border-slate-800 space-y-4 animate-pop">
+            <div class="flex items-start gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 flex items-center justify-center text-2xl shrink-0">🗑️</div>
+                <div>
+                    <h3 class="text-base font-semibold text-slate-900 dark:text-white">ยืนยันการลบรายการนี้?</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">เมื่อลบแล้ว ข้อมูลจะถูกลบออกจาก Google Sheets และกู้คืนไม่ได้ครับ</p>
+                </div>
+            </div>
+            <div id="deletePreviewText" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 space-y-1"></div>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeDeleteModal()" class="btn-motion flex-1 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium rounded-xl">
+                    ยกเลิก
+                </button>
+                <button type="button" id="confirmDeleteBtn" onclick="confirmDeleteRecord()" class="btn-motion btn-shimmer flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium rounded-xl shadow-sm">
+                    ยืนยันลบ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ฉากหลัง + สไลด์บาร์เมนูมือถือ (Mobile Slide Drawer) -->
+    <div id="mobileDrawerOverlay" onclick="closeMobileDrawer()" class="fixed inset-0 bg-slate-950/55 z-40 lg:hidden backdrop-blur-[2px]"></div>
+    <nav id="mobileDrawer" aria-label="เมนูมือถือ" class="fixed top-0 left-0 bottom-0 w-72 max-w-[82vw] bg-white border-r border-slate-200 z-50 flex flex-col lg:hidden shadow-2xl">
+        <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-slate-900 dark:bg-teal-600 text-teal-400 dark:text-white flex items-center justify-center text-lg">🧾</div>
+                <div>
+                    <div class="font-bold text-slate-900 dark:text-white text-sm leading-tight">SmartSlip Pro</div>
+                    <div class="text-[10px] text-slate-400">Accounting Mobile</div>
+                </div>
+            </div>
+            <button type="button" onclick="closeMobileDrawer()" class="btn-motion w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 text-xl flex items-center justify-center" aria-label="ปิดเมนู">&times;</button>
+        </div>
+
+        <div class="flex-1 p-4 space-y-1.5 overflow-y-auto no-scrollbar">
+            <div class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">เมนูหลัก</div>
+            <a href="#sectionOverview" onclick="closeMobileDrawer()" class="btn-motion flex items-center gap-3 px-3 py-3 rounded-xl bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 text-sm font-medium">
+                <span>📊</span><span>ภาพรวมแดชบอร์ด</span>
+            </a>
+            <a href="#uploadSlipCard" id="drawerUploadLink" onclick="closeMobileDrawer()" class="btn-motion flex items-center gap-3 px-3 py-3 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium">
+                <span>📤</span><span>อัปโหลดสลิปใหม่</span>
+            </a>
+            <a href="#sectionHistory" onclick="closeMobileDrawer()" class="btn-motion flex items-center gap-3 px-3 py-3 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium">
+                <span>📋</span><span>ประวัติรายการ</span>
+            </a>
+
+            <div class="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">เครื่องมือ & การตั้งค่า</div>
+            <button type="button" onclick="closeMobileDrawer(); exportToCSV()" class="btn-motion w-full flex items-center gap-3 px-3 py-3 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium text-left">
+                <span>📥</span><span>ส่งออกไฟล์ Excel / CSV</span>
+            </button>
+            <button type="button" onclick="closeMobileDrawer(); window.print()" class="btn-motion w-full flex items-center gap-3 px-3 py-3 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium text-left">
+                <span>🖨️</span><span>พิมพ์รายงาน / PDF</span>
+            </button>
+            <button type="button" onclick="closeMobileDrawer(); openChangePassModal()" class="btn-motion w-full flex items-center gap-3 px-3 py-3 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium text-left">
+                <span>🔑</span><span>เปลี่ยนรหัสผ่าน</span>
+            </button>
+            <button type="button" onclick="closeMobileDrawer(); fetchRecordsFromSheet()" class="btn-motion w-full flex items-center gap-3 px-3 py-3 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium text-left">
+                <span>🔄</span><span>ซิงค์ข้อมูลล่าสุด</span>
+            </button>
+
+            <div class="mt-3 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between border border-slate-100 dark:border-slate-700/60">
+                <span class="text-xs font-medium text-slate-700 dark:text-slate-200">🌓 โหมดมืด (Dark Mode)</span>
+                <label class="theme-switch" aria-label="สลับโหมดมืด">
+                    <input type="checkbox" id="drawerThemeCheckbox" onchange="setDarkMode(this.checked)">
+                    <span class="theme-slider"><span class="theme-thumb" id="drawerThemeThumb">☀️</span></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="p-4 border-t border-slate-100 dark:border-slate-800 space-y-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/50">
+                <div id="drawerAvatar" class="w-9 h-9 rounded-lg bg-gradient-to-br from-teal-500 to-emerald-600 text-white font-semibold text-sm flex items-center justify-center shrink-0">U</div>
+                <div class="min-w-0 flex-1">
+                    <div id="drawerUserName" class="text-xs font-semibold text-slate-800 dark:text-white truncate">ผู้ใช้งาน</div>
+                    <div id="drawerUserRole" class="text-[10px] text-slate-500 dark:text-slate-400 truncate">User</div>
+                </div>
+            </div>
+            <button type="button" onclick="closeMobileDrawer(); logout()" class="btn-motion w-full py-2.5 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-rose-200 dark:border-rose-900 rounded-xl">
+                ออกจากระบบ
+            </button>
+        </div>
+    </nav>
+
+    <!-- ส่วนที่ 1: หน้าต่างเข้าสู่ระบบ & สมัครสมาชิก -->
     <div id="authSection" class="min-h-[100dvh] w-full flex flex-col lg:flex-row bg-white dark:bg-slate-950">
         <div class="hidden lg:flex lg:w-5/12 bg-slate-950 text-white p-12 flex-col justify-between relative overflow-hidden">
             <div class="absolute -top-24 -right-24 w-96 h-96 bg-teal-500/20 rounded-full blur-3xl pointer-events-none"></div>
@@ -104,23 +291,23 @@
             <div class="relative z-10 space-y-6 my-auto">
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/10 text-xs text-teal-200">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    ระบบจัดการบัญชีสลิปอัจฉริยะ
+                    ระบบจัดการบัญชีสลิปอัจฉริยะ v2
                 </div>
                 <h1 class="text-4xl font-semibold leading-tight tracking-tight">
                     ควบคุมรายรับ-รายจ่าย<br>
-                    <span class="text-teal-400">แม่นยำระดับองค์กร</span>
+                    <span class="text-teal-400">แม่นยำและใช้ง่ายบนมือถือ</span>
                 </h1>
                 <p class="text-slate-400 text-sm leading-relaxed max-w-md">
-                    ตรวจสอบสลิปด้วย QR Code และ OCR ภาษาไทยอัตโนมัติ สรุปแดชบอร์ดแบบเรียลไทม์ พร้อมแยกสิทธิ์ผู้ดูแลระบบและพนักงานอย่างชัดเจน
+                    อ่านรหัสธนาคารต้นทางจาก Mini QR โดยตรง จับชื่อผู้โอน-ผู้รับจากโครงสร้างสลิปไทย สรุปแดชบอร์ดเรียลไทม์ พร้อมแยกสิทธิ์ผู้ดูแลระบบและพนักงาน
                 </p>
                 <div class="grid grid-cols-2 gap-3 pt-2 max-w-md">
                     <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition">
-                        <div class="text-teal-400 font-semibold text-lg">26+ ธนาคาร</div>
-                        <div class="text-xs text-slate-400 mt-0.5">รองรับธนาคารไทยครบถ้วน</div>
+                        <div class="text-teal-400 font-semibold text-lg">QR Bank ID</div>
+                        <div class="text-xs text-slate-400 mt-0.5">แยกธนาคารจากโค้ดจริง</div>
                     </div>
                     <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition">
-                        <div class="text-sky-400 font-semibold text-lg">QR Verify</div>
-                        <div class="text-xs text-slate-400 mt-0.5">กรองสลิปซ้ำ & ไร้ QR</div>
+                        <div class="text-sky-400 font-semibold text-lg">Mobile First</div>
+                        <div class="text-xs text-slate-400 mt-0.5">การ์ดรายการ + สไลด์บาร์</div>
                     </div>
                 </div>
             </div>
@@ -130,10 +317,10 @@
             </div>
         </div>
 
-        <div class="flex-1 flex flex-col justify-center items-center p-6 sm:p-10 bg-slate-50 dark:bg-slate-950">
-            <div class="w-full max-w-md bg-white dark:bg-slate-900 p-7 sm:p-9 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6 animate-fade-up">
+        <div class="flex-1 flex flex-col justify-center items-center p-5 sm:p-10 bg-slate-50 dark:bg-slate-950">
+            <div class="w-full max-w-md bg-white dark:bg-slate-900 p-6 sm:p-9 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6 animate-fade-up">
                 <div class="space-y-1.5">
-                    <div class="lg:hidden flex items-center gap-2.5 mb-4">
+                    <div class="lg:hidden flex items-center gap-2.5 mb-3">
                         <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center text-lg">🧾</div>
                         <span class="font-bold text-slate-900 dark:text-white text-lg tracking-tight">SmartSlip Accounting</span>
                     </div>
@@ -145,13 +332,13 @@
                     <div>
                         <label for="loginUser" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">ชื่อผู้ใช้ (Username)</label>
                         <input type="text" id="loginUser" name="username" autocomplete="username" required placeholder="เช่น admin หรือ somchai"
-                            class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition">
+                            class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition">
                     </div>
                     <div>
                         <label for="loginPass" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">รหัสผ่าน (Password)</label>
                         <div class="relative">
                             <input type="password" id="loginPass" name="password" autocomplete="current-password" required placeholder="••••••••"
-                                class="w-full px-3.5 py-2.5 pr-11 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition">
+                                class="w-full px-3.5 py-2.5 pr-11 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition">
                             <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-teal-600 text-sm transition" title="แสดง/ซ่อนรหัสผ่าน">👁️</button>
                         </div>
                     </div>
@@ -161,7 +348,7 @@
                             <span class="text-xs text-slate-600 dark:text-slate-400">จดจำการเข้าสู่ระบบ 30 วัน</span>
                         </label>
                     </div>
-                    <button type="submit" id="loginBtn" class="btn-motion w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-xl shadow-sm">
+                    <button type="submit" id="loginBtn" class="btn-motion btn-shimmer w-full py-3 sm:py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-xl shadow-sm">
                         เข้าสู่ระบบ
                     </button>
                     <div class="text-center pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -175,19 +362,19 @@
                     <div>
                         <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">ชื่อที่แสดงในระบบ (ชื่อพนักงาน / แผนก)</label>
                         <input type="text" id="regDisplayName" required placeholder="เช่น คุณสมชาย (ฝ่ายขาย)"
-                            class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm dark:text-white focus:outline-none focus:border-sky-500 transition">
+                            class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-base sm:text-sm dark:text-white focus:outline-none focus:border-sky-500 transition">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">ตั้งชื่อผู้ใช้ (Username ภาษาอังกฤษ)</label>
                         <input type="text" id="regUser" required placeholder="เช่น somchai"
-                            class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm dark:text-white focus:outline-none focus:border-sky-500 transition">
+                            class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-base sm:text-sm dark:text-white focus:outline-none focus:border-sky-500 transition">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">ตั้งรหัสผ่าน (Password)</label>
                         <input type="password" id="regPass" required placeholder="ตั้งรหัสผ่านของคุณ"
-                            class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm dark:text-white focus:outline-none focus:border-sky-500 transition">
+                            class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-base sm:text-sm dark:text-white focus:outline-none focus:border-sky-500 transition">
                     </div>
-                    <button type="submit" id="regBtn" class="btn-motion w-full py-2.5 bg-slate-900 dark:bg-sky-600 hover:bg-slate-800 text-white text-sm font-medium rounded-xl shadow-sm">
+                    <button type="submit" id="regBtn" class="btn-motion btn-shimmer w-full py-3 sm:py-2.5 bg-slate-900 dark:bg-sky-600 hover:bg-slate-800 text-white text-sm font-medium rounded-xl shadow-sm">
                         ยืนยันการสมัครสมาชิก
                     </button>
                     <div class="text-center pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -200,10 +387,10 @@
         </div>
     </div>
 
-    <!-- ส่วนที่ 2: หน้าจอหลักแบบ Enterprise SaaS (Sidebar + Workspace) -->
+    <!-- ส่วนที่ 2: หน้าจอหลัก (Sidebar Desktop + Slide Drawer Mobile) -->
     <div id="dashboardSection" class="hidden min-h-[100dvh] w-full flex bg-slate-50 dark:bg-slate-950">
 
-        <!-- Sidebar -->
+        <!-- Sidebar สำหรับหน้าจอคอม -->
         <aside class="hidden lg:flex lg:flex-col w-64 shrink-0 bg-white border-r border-slate-200 sticky top-0 h-screen">
             <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
                 <div class="w-9 h-9 rounded-xl bg-slate-900 dark:bg-teal-600 text-teal-400 dark:text-white flex items-center justify-center text-lg shrink-0 shadow-sm">🧾</div>
@@ -226,16 +413,16 @@
                 </a>
 
                 <div class="px-3 pt-5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">เครื่องมือ & บัญชี</div>
-                <button onclick="exportToCSV()" class="btn-motion w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium text-left">
+                <button type="button" onclick="exportToCSV()" class="btn-motion w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium text-left">
                     <span>📥</span><span>ส่งออกไฟล์ Excel</span>
                 </button>
-                <button onclick="window.print()" class="btn-motion w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium text-left">
+                <button type="button" onclick="window.print()" class="btn-motion w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium text-left">
                     <span>🖨️</span><span>พิมพ์รายงาน / PDF</span>
                 </button>
-                <button onclick="openChangePassModal()" class="btn-motion w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium text-left">
+                <button type="button" onclick="openChangePassModal()" class="btn-motion w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium text-left">
                     <span>🔑</span><span>เปลี่ยนรหัสผ่าน</span>
                 </button>
-                <button onclick="fetchRecordsFromSheet()" class="btn-motion w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium text-left">
+                <button type="button" onclick="fetchRecordsFromSheet()" class="btn-motion w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium text-left">
                     <span>🔄</span><span>ซิงค์ข้อมูลล่าสุด</span>
                 </button>
             </nav>
@@ -248,7 +435,7 @@
                         <div id="sidebarUserRole" class="text-[10px] text-slate-500 dark:text-slate-400 truncate">User</div>
                     </div>
                 </div>
-                <button onclick="logout()" class="btn-motion w-full py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-rose-200/70 dark:border-rose-900 rounded-xl">
+                <button type="button" onclick="logout()" class="btn-motion w-full py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-rose-200/70 dark:border-rose-900 rounded-xl">
                     ออกจากระบบ
                 </button>
             </div>
@@ -257,29 +444,32 @@
         <!-- พื้นที่ทำงานหลัก -->
         <div class="flex-1 flex flex-col min-w-0">
             <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
-                <div class="px-4 sm:px-6 py-3.5 flex justify-between items-center gap-3">
+                <div class="px-3.5 sm:px-6 py-3 flex justify-between items-center gap-2.5">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="lg:hidden w-8 h-8 rounded-lg bg-slate-900 text-teal-400 flex items-center justify-center text-sm shrink-0">🧾</div>
+                        <!-- ปุ่มแฮมเบอร์เกอร์เปิดสไลด์บาร์มือถือ -->
+                        <button type="button" onclick="openMobileDrawer()" aria-label="เปิดเมนู"
+                            class="lg:hidden btn-motion w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>
+                            </svg>
+                        </button>
                         <div class="min-w-0">
                             <h1 class="text-sm sm:text-base font-semibold text-slate-900 dark:text-white truncate">ภาพรวมบัญชีและการเงิน</h1>
                             <p id="welcomeUserText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">สวัสดี, ผู้ใช้งาน</p>
                         </div>
                     </div>
+
                     <div class="flex items-center gap-2 shrink-0">
                         <span id="syncStatus" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800 px-2.5 py-1 rounded-full">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>ออนไลน์
                         </span>
-                        <button id="themeToggleBtn" onclick="toggleDarkMode()" class="btn-motion text-xs font-medium text-slate-600 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 rounded-lg" title="สลับโหมดมืด/สว่าง">
-                            🌙
-                        </button>
-                        <button onclick="openChangePassModal()" class="btn-motion lg:hidden text-xs font-medium text-slate-600 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 rounded-lg" title="เปลี่ยนรหัสผ่าน">
-                            🔑
-                        </button>
-                        <button onclick="fetchRecordsFromSheet()" class="btn-motion text-xs font-medium text-slate-600 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-lg">
-                            🔄 รีเฟรช
-                        </button>
-                        <button onclick="logout()" class="btn-motion lg:hidden text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1.5 rounded-lg">
-                            ออก
+                        <!-- สวิตช์สลับโหมดมืด -->
+                        <label class="theme-switch" title="สลับโหมดมืด/สว่าง" aria-label="สลับโหมดมืด">
+                            <input type="checkbox" id="themeToggleCheckbox" onchange="setDarkMode(this.checked)">
+                            <span class="theme-slider"><span class="theme-thumb" id="headerThemeThumb">☀️</span></span>
+                        </label>
+                        <button type="button" onclick="fetchRecordsFromSheet()" class="btn-motion text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 sm:px-3 py-1.5 rounded-xl">
+                            🔄 <span class="hidden sm:inline">รีเฟรช</span>
                         </button>
                     </div>
                 </div>
@@ -289,7 +479,7 @@
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs">
                         <div class="flex items-center gap-2">
                             <span class="px-2 py-0.5 bg-amber-400 text-slate-950 font-bold rounded text-[10px] tracking-wide">ADMIN</span>
-                            <span class="text-slate-200">โหมดผู้ดูแลระบบ: ตรวจสอบภาพรวม แก้ไข และลบรายการ (ปิดการบันทึกสลิปใหม่)</span>
+                            <span class="text-slate-200">โหมดผู้ดูแลระบบ: ตรวจสอบภาพรวม แก้ไข และลบรายการ</span>
                         </div>
                         <select id="adminUserFilter" onchange="resetPageAndUpdate()" class="w-full sm:w-auto px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-white text-xs focus:outline-none focus:border-teal-400">
                             <option value="ALL">🌐 ภาพรวมทั้งหมด (ทุกคนรวมกัน)</option>
@@ -298,68 +488,73 @@
                 </div>
             </header>
 
-            <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-[1400px] w-full mx-auto">
+            <main class="flex-1 p-3.5 sm:p-6 pb-24 lg:pb-8 space-y-4 sm:space-y-5 max-w-[1400px] w-full mx-auto">
 
-                <!-- 1. แถบ KPI Cards 4 ใบ -->
-                <section id="sectionOverview" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 animate-fade-up">
-                    <div class="card-surface kpi-card rounded-2xl p-5 flex items-start justify-between">
-                        <div>
-                            <p id="labelTotalAll" class="text-xs font-medium text-slate-500 dark:text-slate-400">ยอดรวมทั้งหมด</p>
-                            <h2 id="totalAll" class="text-2xl font-bold text-slate-900 dark:text-white mt-1.5 tracking-tight">฿0.00</h2>
-                            <p class="text-[11px] text-teal-600 dark:text-teal-400 font-medium mt-1">ยอดสะสมสุทธิ</p>
+                <!-- 1. แถบ KPI Cards 4 ใบ (2 คอลัมน์บนมือถือ ดูง่ายไม่ยาว) -->
+                <section id="sectionOverview" class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 animate-fade-up">
+                    <div class="card-surface kpi-card rounded-2xl p-4 sm:p-5 flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p id="labelTotalAll" class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">ยอดรวมทั้งหมด</p>
+                            <h2 id="totalAll" class="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white mt-1 tracking-tight truncate">฿0.00</h2>
+                            <p class="text-[10px] sm:text-[11px] text-teal-600 dark:text-teal-400 font-medium mt-0.5">ยอดสะสมสุทธิ</p>
                         </div>
-                        <div class="w-11 h-11 rounded-xl bg-teal-50 dark:bg-teal-900/40 text-teal-600 dark:text-teal-400 flex items-center justify-center text-xl shrink-0">💰</div>
+                        <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-teal-50 dark:bg-teal-900/40 text-teal-600 dark:text-teal-400 flex items-center justify-center text-lg sm:text-xl shrink-0">💰</div>
                     </div>
 
-                    <div class="card-surface kpi-card rounded-2xl p-5 flex items-start justify-between">
-                        <div>
-                            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">ยอดรวมวันนี้</p>
-                            <h2 id="totalToday" class="text-2xl font-bold text-slate-900 dark:text-white mt-1.5 tracking-tight">฿0.00</h2>
-                            <p class="text-[11px] text-sky-600 dark:text-sky-400 font-medium mt-1">รายการประจำวัน</p>
+                    <div class="card-surface kpi-card rounded-2xl p-4 sm:p-5 flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">ยอดรวมวันนี้</p>
+                            <h2 id="totalToday" class="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white mt-1 tracking-tight truncate">฿0.00</h2>
+                            <p class="text-[10px] sm:text-[11px] text-sky-600 dark:text-sky-400 font-medium mt-0.5">รายการประจำวัน</p>
                         </div>
-                        <div class="w-11 h-11 rounded-xl bg-sky-50 dark:bg-sky-900/40 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xl shrink-0">⚡</div>
+                        <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-sky-50 dark:bg-sky-900/40 text-sky-600 dark:text-sky-400 flex items-center justify-center text-lg sm:text-xl shrink-0">⚡</div>
                     </div>
 
-                    <div class="card-surface kpi-card rounded-2xl p-5 flex items-start justify-between">
-                        <div>
-                            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">ยอดรวมเดือนนี้</p>
-                            <h2 id="totalMonth" class="text-2xl font-bold text-slate-900 dark:text-white mt-1.5 tracking-tight">฿0.00</h2>
-                            <p class="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium mt-1">สรุปประจำเดือนปัจจุบัน</p>
+                    <div class="card-surface kpi-card rounded-2xl p-4 sm:p-5 flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">ยอดรวมเดือนนี้</p>
+                            <h2 id="totalMonth" class="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white mt-1 tracking-tight truncate">฿0.00</h2>
+                            <p class="text-[10px] sm:text-[11px] text-indigo-600 dark:text-indigo-400 font-medium mt-0.5">เดือนปัจจุบัน</p>
                         </div>
-                        <div class="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xl shrink-0">📅</div>
+                        <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-lg sm:text-xl shrink-0">📅</div>
                     </div>
 
-                    <div class="card-surface kpi-card rounded-2xl p-5 flex items-start justify-between">
-                        <div>
-                            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">จำนวนสลิปทั้งหมด</p>
-                            <h2 id="totalSlipCount" class="text-2xl font-bold text-slate-900 dark:text-white mt-1.5 tracking-tight">0 ใบ</h2>
-                            <p class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-1">ตรวจสอบผ่านระบบแล้ว</p>
+                    <div class="card-surface kpi-card rounded-2xl p-4 sm:p-5 flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">จำนวนสลิป</p>
+                            <h2 id="totalSlipCount" class="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white mt-1 tracking-tight truncate">0 ใบ</h2>
+                            <p class="text-[10px] sm:text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-0.5">บันทึกแล้ว</p>
                         </div>
-                        <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl shrink-0">🧾</div>
+                        <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg sm:text-xl shrink-0">🧾</div>
                     </div>
                 </section>
 
                 <!-- 2. พื้นที่อัปโหลดสลิป & แดชบอร์ดกราฟ -->
-                <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 animate-fade-up">
+                <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 animate-fade-up">
                     <!-- กล่องอัปโหลดสลิป (ซ่อนอัตโนมัติเมื่อเป็น Admin) -->
-                    <div id="uploadSlipCard" class="lg:col-span-4 card-surface p-5 rounded-2xl flex flex-col">
-                        <div class="mb-4">
+                    <div id="uploadSlipCard" class="lg:col-span-4 card-surface p-4 sm:p-5 rounded-2xl flex flex-col scroll-mt-20">
+                        <div class="mb-3.5">
                             <h3 class="text-base font-semibold text-slate-900 dark:text-white">📤 บันทึกสลิปใหม่</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">รองรับการอ่าน QR Code และข้อความไทยอัตโนมัติ</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">แตะเลือกรูป, ลากมาวาง, หรือกด <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-[10px]">Ctrl+V</kbd></p>
                         </div>
 
-                        <label for="slipInput" class="flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-teal-400 rounded-2xl cursor-pointer bg-slate-50/70 dark:bg-slate-800/40 hover:bg-teal-50/40 transition-all duration-200 group">
-                            <div class="w-11 h-11 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-center text-xl mb-2 group-hover:scale-110 group-hover:-translate-y-1 transition-all duration-200">📸</div>
-                            <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 font-medium">คลิกหรือแตะเพื่อเลือกรูปสลิป</p>
+                        <label id="dropZoneLabel" for="slipInput" class="flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-teal-400 rounded-2xl cursor-pointer bg-slate-50/80 dark:bg-slate-800/40 hover:bg-teal-50/40 transition-all duration-200 group">
+                            <div class="w-11 h-11 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-center text-xl mb-2 group-hover:scale-110 transition-transform duration-200">📸</div>
+                            <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 font-medium">แตะเพื่อเลือกรูปสลิปจากเครื่อง</p>
                             <p class="text-[11px] text-slate-400 mt-0.5">ต้องมี QR Code บนสลิปเท่านั้น</p>
                             <input id="slipInput" type="file" accept="image/*" class="hidden" />
                         </label>
 
-                        <div id="loadingBox" class="hidden mt-4 p-3.5 bg-sky-50 dark:bg-sky-950/50 border border-sky-100 dark:border-sky-900 rounded-xl flex items-center gap-3 animate-pop">
-                            <div class="loader shrink-0"></div>
-                            <div>
-                                <p class="text-xs font-semibold text-sky-900 dark:text-sky-200">กำลังประมวลผลสลิป...</p>
-                                <p id="loadingText" class="text-[11px] text-sky-600 dark:text-sky-400">กำลังสแกน QR Code และตัวอักษรไทย...</p>
+                        <div id="loadingBox" class="hidden mt-4 p-3.5 bg-sky-50 dark:bg-sky-950/50 border border-sky-100 dark:border-sky-900 rounded-xl space-y-2 animate-pop">
+                            <div class="flex items-center gap-3">
+                                <div class="loader shrink-0"></div>
+                                <div class="min-w-0">
+                                    <p class="text-xs font-semibold text-sky-900 dark:text-sky-200">กำลังประมวลผลสลิป...</p>
+                                    <p id="loadingText" class="text-[11px] text-sky-600 dark:text-sky-400 truncate">เตรียมรูปภาพและสแกน QR Code...</p>
+                                </div>
+                            </div>
+                            <div class="w-full h-1.5 bg-sky-200/70 dark:bg-sky-900 rounded-full overflow-hidden">
+                                <div id="ocrProgressBar" class="h-full bg-teal-600 rounded-full transition-all duration-200" style="width: 10%;"></div>
                             </div>
                         </div>
 
@@ -368,6 +563,9 @@
                                 <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">ตรวจสอบข้อมูลก่อนบันทึก</span>
                                 <span id="verifyBadge" class="text-[11px] px-2.5 py-0.5 rounded-full font-medium"></span>
                             </div>
+
+                            <div id="qrBankDetectedHint" class="hidden p-2 bg-teal-50 dark:bg-teal-950/60 border border-teal-200/80 dark:border-teal-800 rounded-lg text-[11px] text-teal-800 dark:text-teal-300 font-medium"></div>
+
                             <div id="duplicateWarning" class="hidden p-2.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 rounded-lg text-[11px] text-rose-700 dark:text-rose-300 font-medium">
                                 ⚠️ พบรายการที่อาจซ้ำ (วันที่ + ยอดเงิน + ธนาคารเดียวกัน) กรุณาตรวจสอบก่อนบันทึก
                             </div>
@@ -375,61 +573,33 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <div>
                                     <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">ยอดเงิน (บาท)</label>
-                                    <input type="number" step="0.01" id="detectedAmount" class="w-full mt-1 px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-bold text-teal-700 dark:text-teal-400 text-sm focus:outline-none focus:border-teal-500">
+                                    <input type="number" step="0.01" inputmode="decimal" id="detectedAmount" class="w-full mt-1 px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-bold text-teal-700 dark:text-teal-400 text-base sm:text-sm focus:outline-none focus:border-teal-500">
                                 </div>
                                 <div>
                                     <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">ธนาคาร</label>
-                                    <select id="detectedBank" class="w-full mt-1 px-2.5 py-2 bg-white dark:bg-slate-900 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-xs focus:outline-none focus:border-teal-500">
-                                        <option value="กสิกรไทย (KBANK)">กสิกรไทย (KBANK)</option>
-                                        <option value="ไทยพาณิชย์ (SCB)">ไทยพาณิชย์ (SCB)</option>
-                                        <option value="กรุงไทย (KTB)">กรุงไทย (KTB)</option>
-                                        <option value="กรุงเทพ (BBL)">กรุงเทพ (BBL)</option>
-                                        <option value="กรุงศรีอยุธยา (BAY)">กรุงศรีอยุธยา (BAY)</option>
-                                        <option value="ทหารไทยธนชาต (ttb)">ทหารไทยธนชาต (ttb)</option>
-                                        <option value="ออมสิน (GSB)">ออมสิน (GSB)</option>
-                                        <option value="ธ.ก.ส. (BAAC)">ธ.ก.ส. (BAAC)</option>
-                                        <option value="อาคารสงเคราะห์ (GHB)">อาคารสงเคราะห์ (GHB)</option>
-                                        <option value="เกียรตินาคินภัทร (KKP)">เกียรตินาคินภัทร (KKP)</option>
-                                        <option value="ซีไอเอ็มบี ไทย (CIMBT)">ซีไอเอ็มบี ไทย (CIMBT)</option>
-                                        <option value="ทิสโก้ (TISCO)">ทิสโก้ (TISCO)</option>
-                                        <option value="ยูโอบี (UOB)">ยูโอบี (UOB)</option>
-                                        <option value="แลนด์ แอนด์ เฮ้าส์ (LH Bank)">แลนด์ แอนด์ เฮ้าส์ (LH Bank)</option>
-                                        <option value="ไอซีบีซี (ไทย) (ICBC)">ไอซีบีซี (ไทย) (ICBC)</option>
-                                        <option value="ไทยเครดิต (TCRB)">ไทยเครดิต (TCRB)</option>
-                                        <option value="อิสลามแห่งประเทศไทย (IBANK)">อิสลามแห่งประเทศไทย (IBANK)</option>
-                                        <option value="พัฒนาวิสาหกิจขนาดกลางและขนาดย่อม (SME D Bank)">SME D Bank</option>
-                                        <option value="เพื่อการส่งออกและนำเข้า (EXIM Bank)">EXIM Bank</option>
-                                        <option value="ซิตี้แบงก์ (Citibank)">ซิตี้แบงก์ (Citibank)</option>
-                                        <option value="สแตนดาร์ดชาร์เตอร์ด (SCBT)">สแตนดาร์ดชาร์เตอร์ด (SCBT)</option>
-                                        <option value="เอชเอสบีซี (HSBC)">เอชเอสบีซี (HSBC)</option>
-                                        <option value="เจพีมอร์แกน เชส (JPM)">เจพีมอร์แกน เชส (JPM)</option>
-                                        <option value="ธนาคารแห่งประเทศจีน (BOC)">ธนาคารแห่งประเทศจีน (BOC)</option>
-                                        <option value="เมกะ สากลพาณิชย์ (Mega ICBC)">เมกะ สากลพาณิชย์ (Mega ICBC)</option>
-                                        <option value="พร้อมเพย์ / ทรูมันนี่ (PromptPay/TrueMoney)">พร้อมเพย์ / ทรูมันนี่</option>
-                                        <option value="อื่นๆ">อื่นๆ / ไม่ระบุ</option>
-                                    </select>
+                                    <select id="detectedBank" class="w-full mt-1 px-2.5 py-2 bg-white dark:bg-slate-900 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-base sm:text-xs focus:outline-none focus:border-teal-500"></select>
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <div>
                                     <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">ผู้โอน (Sender)</label>
-                                    <input type="text" id="detectedSender" placeholder="ระบุชื่อผู้โอน" class="w-full mt-1 px-3 py-2 bg-white dark:bg-slate-900 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-xs">
+                                    <input type="text" id="detectedSender" placeholder="ระบุชื่อผู้โอน" class="w-full mt-1 px-3 py-2 bg-white dark:bg-slate-900 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-base sm:text-xs focus:outline-none focus:border-teal-500">
                                 </div>
                                 <div>
                                     <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">ผู้รับ (Receiver)</label>
-                                    <input type="text" id="detectedReceiver" placeholder="ระบุชื่อผู้รับ" class="w-full mt-1 px-3 py-2 bg-white dark:bg-slate-900 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-xs">
+                                    <input type="text" id="detectedReceiver" placeholder="ระบุชื่อผู้รับ" class="w-full mt-1 px-3 py-2 bg-white dark:bg-slate-900 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-base sm:text-xs focus:outline-none focus:border-teal-500">
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <div>
                                     <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">วันที่ทำรายการ</label>
-                                    <input type="date" id="detectedDate" class="w-full mt-1 px-3 py-2 bg-white dark:bg-slate-900 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-xs">
+                                    <input type="date" id="detectedDate" class="w-full mt-1 px-3 py-2 bg-white dark:bg-slate-900 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-base sm:text-xs focus:outline-none focus:border-teal-500">
                                 </div>
                                 <div>
                                     <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">หมวดหมู่</label>
-                                    <select id="detectedCategory" class="w-full mt-1 px-2.5 py-2 bg-white dark:bg-slate-900 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-xs">
+                                    <select id="detectedCategory" class="w-full mt-1 px-2.5 py-2 bg-white dark:bg-slate-900 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-base sm:text-xs focus:outline-none focus:border-teal-500">
                                         <option value="รายรับหน้าร้าน">รายรับหน้าร้าน</option>
                                         <option value="ค่าสินค้า">ค่าสินค้า</option>
                                         <option value="ค่าขนส่ง">ค่าขนส่ง</option>
@@ -441,121 +611,98 @@
 
                             <div>
                                 <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">หมายเหตุ (Note)</label>
-                                <input type="text" id="detectedNote" placeholder="เช่น ค่าส่งของลูกค้า A, บิล #102" class="w-full mt-1 px-3 py-2 bg-white dark:bg-slate-900 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-xs">
+                                <input type="text" id="detectedNote" placeholder="เช่น ค่าส่งของลูกค้า A, บิล #102" class="w-full mt-1 px-3 py-2 bg-white dark:bg-slate-900 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-base sm:text-xs focus:outline-none focus:border-teal-500">
                             </div>
 
-                            <button id="saveBtn" class="btn-motion w-full py-2.5 bg-slate-900 dark:bg-teal-600 hover:bg-slate-800 dark:hover:bg-teal-700 text-white text-sm font-medium rounded-xl shadow-sm">
+                            <!-- ดูข้อความดิบ OCR เผื่อช่วยตรวจสอบ -->
+                            <details class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                <summary class="px-3 py-2 text-[11px] font-medium text-slate-500 dark:text-slate-400 cursor-pointer select-none">🔍 ดูข้อความดิบที่สแกนได้ (Debug OCR)</summary>
+                                <pre id="ocrRawDebug" class="px-3 pb-2.5 pt-1 text-[10px] leading-relaxed text-slate-600 dark:text-slate-300 whitespace-pre-wrap break-words max-h-36 overflow-y-auto font-sans"></pre>
+                            </details>
+
+                            <button type="button" id="saveBtn" class="btn-motion btn-shimmer w-full py-3 sm:py-2.5 bg-slate-900 dark:bg-teal-600 hover:bg-slate-800 dark:hover:bg-teal-700 text-white text-sm font-medium rounded-xl shadow-sm">
                                 ☁️ บันทึกลงบัญชี
                             </button>
                         </div>
                     </div>
 
                     <!-- กล่องแสดงกราฟวิเคราะห์ -->
-                    <div id="chartDashboardCard" class="lg:col-span-8 card-surface p-5 sm:p-6 rounded-2xl flex flex-col justify-between">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                    <div id="chartDashboardCard" class="lg:col-span-8 card-surface p-4 sm:p-6 rounded-2xl flex flex-col justify-between">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-5">
                             <div>
                                 <h3 class="text-base font-semibold text-slate-900 dark:text-white">วิเคราะห์แนวโน้มและสัดส่วนธนาคาร</h3>
                                 <p id="chartRangeSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">แสดงข้อมูลย้อนหลัง 7 วันล่าสุด</p>
                             </div>
 
-                            <div class="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700 self-start sm:self-auto">
-                                <button type="button" onclick="setChartRange(1)" data-range="1" class="range-btn btn-motion px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-400">1วัน</button>
-                                <button type="button" onclick="setChartRange(3)" data-range="3" class="range-btn btn-motion px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-400">3วัน</button>
-                                <button type="button" onclick="setChartRange(7)" data-range="7" class="range-btn btn-motion px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm">7วัน</button>
-                                <button type="button" onclick="setChartRange(15)" data-range="15" class="range-btn btn-motion px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-400">15วัน</button>
-                                <button type="button" onclick="setChartRange(30)" data-range="30" class="range-btn btn-motion px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-400">30วัน</button>
+                            <div class="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700 self-start sm:self-auto overflow-x-auto max-w-full no-scrollbar">
+                                <button type="button" onclick="setChartRange(1)" data-range="1" class="range-btn btn-motion px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-400 whitespace-nowrap">1วัน</button>
+                                <button type="button" onclick="setChartRange(3)" data-range="3" class="range-btn btn-motion px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-400 whitespace-nowrap">3วัน</button>
+                                <button type="button" onclick="setChartRange(7)" data-range="7" class="range-btn btn-motion px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm whitespace-nowrap">7วัน</button>
+                                <button type="button" onclick="setChartRange(15)" data-range="15" class="range-btn btn-motion px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-400 whitespace-nowrap">15วัน</button>
+                                <button type="button" onclick="setChartRange(30)" data-range="30" class="range-btn btn-motion px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-400 whitespace-nowrap">30วัน</button>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-3 gap-3 mb-5">
-                            <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 border border-slate-100 dark:border-slate-700/50">
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400">ยอดรวมช่วงที่เลือก</p>
-                                <p id="rangeTotalAmount" class="text-sm sm:text-lg font-bold text-teal-700 dark:text-teal-400 mt-0.5 truncate">฿0.00</p>
+                        <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-4 sm:mb-5">
+                            <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5 sm:p-3 border border-slate-100 dark:border-slate-700/50">
+                                <p class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">ยอดรวมช่วงที่เลือก</p>
+                                <p id="rangeTotalAmount" class="text-xs sm:text-lg font-bold text-teal-700 dark:text-teal-400 mt-0.5 truncate">฿0.00</p>
                             </div>
-                            <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 border border-slate-100 dark:border-slate-700/50">
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400">เฉลี่ยต่อวัน</p>
-                                <p id="rangeAvgAmount" class="text-sm sm:text-lg font-bold text-sky-700 dark:text-sky-400 mt-0.5 truncate">฿0.00</p>
+                            <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5 sm:p-3 border border-slate-100 dark:border-slate-700/50">
+                                <p class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">เฉลี่ยต่อวัน</p>
+                                <p id="rangeAvgAmount" class="text-xs sm:text-lg font-bold text-sky-700 dark:text-sky-400 mt-0.5 truncate">฿0.00</p>
                             </div>
-                            <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 border border-slate-100 dark:border-slate-700/50">
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400">จำนวนสลิป</p>
-                                <p id="rangeSlipCount" class="text-sm sm:text-lg font-bold text-slate-900 dark:text-white mt-0.5 truncate">0 ใบ</p>
+                            <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5 sm:p-3 border border-slate-100 dark:border-slate-700/50">
+                                <p class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">จำนวนสลิป</p>
+                                <p id="rangeSlipCount" class="text-xs sm:text-lg font-bold text-slate-900 dark:text-white mt-0.5 truncate">0 ใบ</p>
                             </div>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-                            <div class="md:col-span-5 relative h-60 flex flex-col items-center justify-center">
+                            <div class="md:col-span-5 relative h-56 sm:h-60 flex flex-col items-center justify-center">
                                 <canvas id="bankChart"></canvas>
                                 <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pb-6">
                                     <span class="text-[10px] text-slate-400 font-medium">ยอดรวม</span>
                                     <span id="doughnutCenterTotal" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">฿0</span>
                                 </div>
                             </div>
-                            <div class="md:col-span-7 h-60">
+                            <div class="md:col-span-7 h-56 sm:h-60">
                                 <canvas id="dailyChart"></canvas>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                <!-- 3. ตารางประวัติรายการย้อนหลัง (พร้อม Date Range + Pagination) -->
-                <section id="sectionHistory" class="card-surface rounded-2xl overflow-hidden animate-fade-up">
-                    <div class="p-5 border-b border-slate-100 dark:border-slate-800 space-y-3.5">
+                <!-- 3. ประวัติรายการย้อนหลัง (Card View บนมือถือ + Table เต็มบนคอม) -->
+                <section id="sectionHistory" class="card-surface rounded-2xl overflow-hidden animate-fade-up scroll-mt-20">
+                    <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 space-y-3">
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                             <div>
                                 <h3 class="text-base font-semibold text-slate-900 dark:text-white">ประวัติการบันทึกสลิปย้อนหลัง</h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">ค้นหา กรองตามช่วงวันที่/ธนาคาร/เดือน เรียงลำดับ และแบ่งหน้าอัตโนมัติ</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">ค้นหา กรองช่วงวันที่/ธนาคาร/เดือน และแบ่งหน้าอัตโนมัติ</p>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <button onclick="exportToCSV()" class="btn-motion px-3.5 py-2 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm">📥 ส่งออก Excel</button>
-                                <button onclick="window.print()" class="btn-motion px-3.5 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-900 text-white rounded-xl shadow-sm">🖨️ พิมพ์ PDF</button>
+                            <div class="flex items-center gap-2 w-full sm:w-auto">
+                                <button type="button" onclick="exportToCSV()" class="btn-motion flex-1 sm:flex-none px-3.5 py-2 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm">📥 Excel</button>
+                                <button type="button" onclick="window.print()" class="btn-motion flex-1 sm:flex-none px-3.5 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-900 text-white rounded-xl shadow-sm">🖨️ PDF</button>
                             </div>
                         </div>
 
-                        <!-- แถบตัวกรองครบชุด -->
-                        <div class="flex flex-wrap items-center gap-2">
+                        <!-- แถบตัวกรอง -->
+                        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                             <input type="text" id="searchKeyword" placeholder="🔍 ค้นหาชื่อ / หมายเหตุ..."
-                                class="w-full sm:w-48 px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-500 transition">
+                                class="col-span-2 sm:w-48 px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-base sm:text-xs bg-slate-50 dark:bg-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-500 transition">
 
-                            <!-- ช่วงวันที่ (Date Range) -->
-                            <div class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1">
-                                <span class="text-[11px] text-slate-400">จาก</span>
+                            <!-- ช่วงวันที่ -->
+                            <div class="col-span-2 flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
+                                <span class="text-[11px] text-slate-400 shrink-0">จาก</span>
                                 <input type="date" id="filterStartDate" onchange="resetPageAndUpdate()" title="ตั้งแต่วันที่"
-                                    class="bg-transparent text-xs dark:text-slate-200 focus:outline-none">
-                                <span class="text-[11px] text-slate-400">ถึง</span>
+                                    class="min-w-0 flex-1 bg-transparent text-xs dark:text-slate-200 focus:outline-none">
+                                <span class="text-[11px] text-slate-400 shrink-0">ถึง</span>
                                 <input type="date" id="filterEndDate" onchange="resetPageAndUpdate()" title="ถึงวันที่"
-                                    class="bg-transparent text-xs dark:text-slate-200 focus:outline-none">
+                                    class="min-w-0 flex-1 bg-transparent text-xs dark:text-slate-200 focus:outline-none">
                             </div>
 
-                            <select id="filterBank" onchange="resetPageAndUpdate()" class="px-2.5 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-500">
-                                <option value="ALL">ทุกธนาคาร</option>
-                                <option value="กสิกรไทย (KBANK)">กสิกรไทย (KBANK)</option>
-                                <option value="ไทยพาณิชย์ (SCB)">ไทยพาณิชย์ (SCB)</option>
-                                <option value="กรุงไทย (KTB)">กรุงไทย (KTB)</option>
-                                <option value="กรุงเทพ (BBL)">กรุงเทพ (BBL)</option>
-                                <option value="กรุงศรีอยุธยา (BAY)">กรุงศรีอยุธยา (BAY)</option>
-                                <option value="ทหารไทยธนชาต (ttb)">ทหารไทยธนชาต (ttb)</option>
-                                <option value="ออมสิน (GSB)">ออมสิน (GSB)</option>
-                                <option value="ธ.ก.ส. (BAAC)">ธ.ก.ส. (BAAC)</option>
-                                <option value="อาคารสงเคราะห์ (GHB)">อาคารสงเคราะห์ (GHB)</option>
-                                <option value="เกียรตินาคินภัทร (KKP)">เกียรตินาคินภัทร (KKP)</option>
-                                <option value="ซีไอเอ็มบี ไทย (CIMBT)">ซีไอเอ็มบี ไทย (CIMBT)</option>
-                                <option value="ทิสโก้ (TISCO)">ทิสโก้ (TISCO)</option>
-                                <option value="ยูโอบี (UOB)">ยูโอบี (UOB)</option>
-                                <option value="แลนด์ แอนด์ เฮ้าส์ (LH Bank)">แลนด์ แอนด์ เฮ้าส์ (LH Bank)</option>
-                                <option value="ไอซีบีซี (ไทย) (ICBC)">ไอซีบีซี (ไทย) (ICBC)</option>
-                                <option value="ไทยเครดิต (TCRB)">ไทยเครดิต (TCRB)</option>
-                                <option value="อิสลามแห่งประเทศไทย (IBANK)">อิสลามแห่งประเทศไทย (IBANK)</option>
-                                <option value="พัฒนาวิสาหกิจขนาดกลางและขนาดย่อม (SME D Bank)">SME D Bank</option>
-                                <option value="เพื่อการส่งออกและนำเข้า (EXIM Bank)">EXIM Bank</option>
-                                <option value="ซิตี้แบงก์ (Citibank)">ซิตี้แบงก์ (Citibank)</option>
-                                <option value="สแตนดาร์ดชาร์เตอร์ด (SCBT)">สแตนดาร์ดชาร์เตอร์ด (SCBT)</option>
-                                <option value="เอชเอสบีซี (HSBC)">เอชเอสบีซี (HSBC)</option>
-                                <option value="เจพีมอร์แกน เชส (JPM)">เจพีมอร์แกน เชส (JPM)</option>
-                                <option value="ธนาคารแห่งประเทศจีน (BOC)">ธนาคารแห่งประเทศจีน (BOC)</option>
-                                <option value="เมกะ สากลพาณิชย์ (Mega ICBC)">เมกะ สากลพาณิชย์ (Mega ICBC)</option>
-                                <option value="พร้อมเพย์ / ทรูมันนี่ (PromptPay/TrueMoney)">พร้อมเพย์ / ทรูมันนี่</option>
-                                <option value="อื่นๆ">อื่นๆ / ไม่ระบุ</option>
-                            </select>
+                            <select id="filterBank" onchange="resetPageAndUpdate()" class="px-2.5 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-500"></select>
 
                             <input type="month" id="filterMonth" onchange="resetPageAndUpdate()" class="px-2.5 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 dark:text-slate-200 focus:outline-none focus:border-teal-500">
 
@@ -572,11 +719,17 @@
                                 <option value="50">หน้าละ 50</option>
                             </select>
 
-                            <button id="clearFilterBtn" class="btn-motion px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl">ล้างตัวกรอง</button>
+                            <button type="button" id="clearFilterBtn" class="col-span-2 sm:col-span-1 btn-motion px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl">
+                                ล้างตัวกรอง
+                            </button>
                         </div>
                     </div>
 
-                    <div class="overflow-x-auto no-scrollbar">
+                    <!-- มุมมองการ์ดสำหรับมือถือ -->
+                    <div id="slipMobileList" class="md:hidden divide-y divide-slate-100 dark:divide-slate-800"></div>
+
+                    <!-- มุมมองตารางเต็มสำหรับแท็บเล็ตและคอม -->
+                    <div id="desktopTableWrap" class="hidden md:block overflow-x-auto no-scrollbar">
                         <table class="w-full text-left border-collapse min-w-[820px]">
                             <thead>
                                 <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -595,14 +748,14 @@
                     </div>
 
                     <!-- แถบแบ่งหน้าตาราง (Pagination) -->
-                    <div id="paginationBar" class="no-print px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+                    <div id="paginationBar" class="no-print px-4 sm:px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
                         <div id="paginationInfo">แสดง 0 - 0 จาก 0 รายการ</div>
                         <div class="flex items-center gap-2">
-                            <button id="prevPageBtn" onclick="changePage(-1)" class="btn-motion px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">
+                            <button type="button" id="prevPageBtn" onclick="changePage(-1)" class="btn-motion px-3.5 py-2 sm:py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">
                                 ◀ ก่อนหน้า
                             </button>
                             <span id="currentPageLabel" class="font-semibold text-slate-800 dark:text-white px-2">หน้า 1 / 1</span>
-                            <button id="nextPageBtn" onclick="changePage(1)" class="btn-motion px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">
+                            <button type="button" id="nextPageBtn" onclick="changePage(1)" class="btn-motion px-3.5 py-2 sm:py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">
                                 ถัดไป ▶
                             </button>
                         </div>
@@ -610,6 +763,13 @@
                 </section>
             </main>
         </div>
+
+        <!-- ปุ่มลอยสำหรับอัปโหลดสลิปด่วนบนมือถือ (เฉพาะ User) -->
+        <button type="button" id="mobileFab" onclick="jumpToUpload()"
+            class="lg:hidden btn-motion btn-shimmer fixed bottom-5 right-5 z-30 w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-xl shadow-teal-600/30 flex items-center justify-center text-2xl"
+            title="เพิ่มสลิปใหม่" aria-label="เพิ่มสลิปใหม่">
+            📸
+        </button>
     </div>
 
     <!-- Modal ดูรูปภาพสลิป -->
@@ -617,72 +777,44 @@
         <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-4 shadow-2xl border border-slate-100 dark:border-slate-800 space-y-3 animate-pop">
             <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-2.5">
                 <h4 id="modalTitle" class="font-semibold text-slate-900 dark:text-white text-xs sm:text-sm truncate pr-2">🖼️ ภาพสลิปโอนเงิน</h4>
-                <button onclick="closeModal()" class="btn-motion w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500 text-lg font-bold flex items-center justify-center">&times;</button>
+                <button type="button" onclick="closeModal()" class="btn-motion w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500 text-xl font-bold flex items-center justify-center">&times;</button>
             </div>
             <div class="flex justify-center bg-slate-50 dark:bg-slate-800 rounded-xl p-2 max-h-[65vh] overflow-y-auto no-scrollbar border border-slate-100 dark:border-slate-700">
                 <img id="modalImage" src="" alt="สลิปโอนเงิน" class="max-w-full h-auto rounded-lg shadow-sm" />
             </div>
             <div class="flex gap-2">
-                <a id="openDriveLink" href="#" target="_blank" class="btn-motion flex-1 py-2 text-center bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-800 dark:text-slate-200 text-xs font-medium rounded-xl">🔗 เปิดในแท็บใหม่</a>
-                <button onclick="closeModal()" class="btn-motion flex-1 py-2 bg-slate-900 dark:bg-teal-600 hover:bg-slate-800 text-white text-xs font-medium rounded-xl">ปิดหน้าต่าง</button>
+                <a id="openDriveLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-motion flex-1 py-2.5 text-center bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-800 dark:text-slate-200 text-xs font-medium rounded-xl">🔗 เปิดในแท็บใหม่</a>
+                <button type="button" onclick="closeModal()" class="btn-motion flex-1 py-2.5 bg-slate-900 dark:bg-teal-600 hover:bg-slate-800 text-white text-xs font-medium rounded-xl">ปิดหน้าต่าง</button>
             </div>
         </div>
     </div>
 
     <!-- Modal แก้ไขข้อมูลย้อนหลัง -->
     <div id="editModal" class="hidden fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 dark:border-slate-800 space-y-4 animate-pop">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-100 dark:border-slate-800 space-y-4 animate-pop max-h-[92dvh] overflow-y-auto no-scrollbar">
             <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
                 <h4 class="font-semibold text-slate-900 dark:text-white text-sm">✏️ แก้ไขรายการสลิป</h4>
-                <button onclick="closeEditModal()" class="btn-motion w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500 text-lg font-bold flex items-center justify-center">&times;</button>
+                <button type="button" onclick="closeEditModal()" class="btn-motion w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500 text-xl font-bold flex items-center justify-center">&times;</button>
             </div>
             <input type="hidden" id="editId">
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">ยอดเงิน (บาท)</label>
-                    <input type="number" step="0.01" id="editAmount" class="w-full mt-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl font-bold text-teal-700 dark:text-teal-400 text-sm focus:outline-none focus:border-teal-500">
+                    <input type="number" step="0.01" inputmode="decimal" id="editAmount" class="w-full mt-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl font-bold text-teal-700 dark:text-teal-400 text-base sm:text-sm focus:outline-none focus:border-teal-500">
                 </div>
                 <div>
                     <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">วันที่</label>
-                    <input type="date" id="editDate" class="w-full mt-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 rounded-xl text-sm focus:outline-none focus:border-teal-500">
+                    <input type="date" id="editDate" class="w-full mt-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 rounded-xl text-base sm:text-sm focus:outline-none focus:border-teal-500">
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">ธนาคาร</label>
-                    <select id="editBank" class="w-full mt-1 px-2.5 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 rounded-xl text-xs focus:outline-none focus:border-teal-500">
-                        <option value="กสิกรไทย (KBANK)">กสิกรไทย (KBANK)</option>
-                        <option value="ไทยพาณิชย์ (SCB)">ไทยพาณิชย์ (SCB)</option>
-                        <option value="กรุงไทย (KTB)">กรุงไทย (KTB)</option>
-                        <option value="กรุงเทพ (BBL)">กรุงเทพ (BBL)</option>
-                        <option value="กรุงศรีอยุธยา (BAY)">กรุงศรีอยุธยา (BAY)</option>
-                        <option value="ทหารไทยธนชาต (ttb)">ทหารไทยธนชาต (ttb)</option>
-                        <option value="ออมสิน (GSB)">ออมสิน (GSB)</option>
-                        <option value="ธ.ก.ส. (BAAC)">ธ.ก.ส. (BAAC)</option>
-                        <option value="อาคารสงเคราะห์ (GHB)">อาคารสงเคราะห์ (GHB)</option>
-                        <option value="เกียรตินาคินภัทร (KKP)">เกียรตินาคินภัทร (KKP)</option>
-                        <option value="ซีไอเอ็มบี ไทย (CIMBT)">ซีไอเอ็มบี ไทย (CIMBT)</option>
-                        <option value="ทิสโก้ (TISCO)">ทิสโก้ (TISCO)</option>
-                        <option value="ยูโอบี (UOB)">ยูโอบี (UOB)</option>
-                        <option value="แลนด์ แอนด์ เฮ้าส์ (LH Bank)">แลนด์ แอนด์ เฮ้าส์ (LH Bank)</option>
-                        <option value="ไอซีบีซี (ไทย) (ICBC)">ไอซีบีซี (ไทย) (ICBC)</option>
-                        <option value="ไทยเครดิต (TCRB)">ไทยเครดิต (TCRB)</option>
-                        <option value="อิสลามแห่งประเทศไทย (IBANK)">อิสลามแห่งประเทศไทย (IBANK)</option>
-                        <option value="พัฒนาวิสาหกิจขนาดกลางและขนาดย่อม (SME D Bank)">SME D Bank</option>
-                        <option value="เพื่อการส่งออกและนำเข้า (EXIM Bank)">EXIM Bank</option>
-                        <option value="ซิตี้แบงก์ (Citibank)">ซิตี้แบงก์ (Citibank)</option>
-                        <option value="สแตนดาร์ดชาร์เตอร์ด (SCBT)">สแตนดาร์ดชาร์เตอร์ด (SCBT)</option>
-                        <option value="เอชเอสบีซี (HSBC)">เอชเอสบีซี (HSBC)</option>
-                        <option value="เจพีมอร์แกน เชส (JPM)">เจพีมอร์แกน เชส (JPM)</option>
-                        <option value="ธนาคารแห่งประเทศจีน (BOC)">ธนาคารแห่งประเทศจีน (BOC)</option>
-                        <option value="เมกะ สากลพาณิชย์ (Mega ICBC)">เมกะ สากลพาณิชย์ (Mega ICBC)</option>
-                        <option value="พร้อมเพย์ / ทรูมันนี่ (PromptPay/TrueMoney)">พร้อมเพย์ / ทรูมันนี่</option>
-                        <option value="อื่นๆ">อื่นๆ / ไม่ระบุ</option>
-                    </select>
+                    <select id="editBank" class="w-full mt-1 px-2.5 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 rounded-xl text-base sm:text-xs focus:outline-none focus:border-teal-500"></select>
                 </div>
                 <div>
                     <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">หมวดหมู่</label>
-                    <select id="editCategory" class="w-full mt-1 px-2.5 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 rounded-xl text-xs focus:outline-none focus:border-teal-500">
+                    <select id="editCategory" class="w-full mt-1 px-2.5 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 rounded-xl text-base sm:text-xs focus:outline-none focus:border-teal-500">
                         <option value="รายรับหน้าร้าน">รายรับหน้าร้าน</option>
                         <option value="ค่าสินค้า">ค่าสินค้า</option>
                         <option value="ค่าขนส่ง">ค่าขนส่ง</option>
@@ -694,20 +826,20 @@
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">ผู้โอน</label>
-                    <input type="text" id="editSender" class="w-full mt-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 rounded-xl text-xs">
+                    <input type="text" id="editSender" class="w-full mt-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 rounded-xl text-base sm:text-xs">
                 </div>
                 <div>
                     <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">ผู้รับ</label>
-                    <input type="text" id="editReceiver" class="w-full mt-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 rounded-xl text-xs">
+                    <input type="text" id="editReceiver" class="w-full mt-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 rounded-xl text-base sm:text-xs">
                 </div>
             </div>
             <div>
                 <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">หมายเหตุ</label>
-                <input type="text" id="editNote" class="w-full mt-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 rounded-xl text-xs">
+                <input type="text" id="editNote" class="w-full mt-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 rounded-xl text-base sm:text-xs">
             </div>
             <div class="flex gap-2 pt-1">
-                <button onclick="saveEditRecord()" id="saveEditBtn" class="btn-motion flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-xl">💾 บันทึกการแก้ไข</button>
-                <button onclick="closeEditModal()" class="btn-motion flex-1 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-sm font-medium rounded-xl">ยกเลิก</button>
+                <button type="button" onclick="saveEditRecord()" id="saveEditBtn" class="btn-motion btn-shimmer flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-xl">💾 บันทึกการแก้ไข</button>
+                <button type="button" onclick="closeEditModal()" class="btn-motion flex-1 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-sm font-medium rounded-xl">ยกเลิก</button>
             </div>
         </div>
     </div>
@@ -717,25 +849,25 @@
         <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 dark:border-slate-800 space-y-4 animate-pop">
             <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
                 <h4 class="font-semibold text-slate-900 dark:text-white text-sm">🔑 เปลี่ยนรหัสผ่าน</h4>
-                <button onclick="closeChangePassModal()" class="btn-motion w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500 text-lg font-bold flex items-center justify-center">&times;</button>
+                <button type="button" onclick="closeChangePassModal()" class="btn-motion w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-rose-500 text-xl font-bold flex items-center justify-center">&times;</button>
             </div>
             <div class="space-y-3">
                 <div>
                     <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">รหัสผ่านเดิม</label>
-                    <input type="password" id="oldPasswordInput" placeholder="••••••••" class="w-full mt-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white rounded-xl text-sm focus:outline-none focus:border-teal-500">
+                    <input type="password" id="oldPasswordInput" placeholder="••••••••" class="w-full mt-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white rounded-xl text-base sm:text-sm focus:outline-none focus:border-teal-500">
                 </div>
                 <div>
                     <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">รหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)</label>
-                    <input type="password" id="newPasswordInput" placeholder="••••••••" class="w-full mt-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white rounded-xl text-sm focus:outline-none focus:border-teal-500">
+                    <input type="password" id="newPasswordInput" placeholder="••••••••" class="w-full mt-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white rounded-xl text-base sm:text-sm focus:outline-none focus:border-teal-500">
                 </div>
                 <div>
                     <label class="text-[11px] font-medium text-slate-500 dark:text-slate-400">ยืนยันรหัสผ่านใหม่อีกครั้ง</label>
-                    <input type="password" id="confirmNewPasswordInput" placeholder="••••••••" class="w-full mt-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white rounded-xl text-sm focus:outline-none focus:border-teal-500">
+                    <input type="password" id="confirmNewPasswordInput" placeholder="••••••••" class="w-full mt-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white rounded-xl text-base sm:text-sm focus:outline-none focus:border-teal-500">
                 </div>
             </div>
             <div class="flex gap-2 pt-1">
-                <button onclick="submitChangePassword()" id="changePassBtn" class="btn-motion flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-xl">บันทึกรหัสใหม่</button>
-                <button onclick="closeChangePassModal()" class="btn-motion flex-1 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-sm font-medium rounded-xl">ยกเลิก</button>
+                <button type="button" onclick="submitChangePassword()" id="changePassBtn" class="btn-motion btn-shimmer flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-xl">บันทึกรหัสใหม่</button>
+                <button type="button" onclick="closeChangePassModal()" class="btn-motion flex-1 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-sm font-medium rounded-xl">ยกเลิก</button>
             </div>
         </div>
     </div>
@@ -743,18 +875,184 @@
     <canvas id="qrCanvas" class="hidden"></canvas>
 
     <script>
+        // ===== ค่าที่ปรับแต่งได้ (Config) =====
         const API_URL = 'https://script.google.com/macros/s/AKfycbxIHwIzu1zqjETm059VVItDt4ZyaW9XrGE6UpVU51Y1kYh2GopwJ5FZdBbSCbWBF_hKZw/exec';
         const REMEMBER_KEY = 'smart_slip_saved_user';
         const REMEMBER_DAYS = 30;
+
+        // รายชื่อธนาคารทั้งหมด (ใช้ชุดเดียวเติมทั้ง Dropdown เพิ่ม / แก้ไข / กรอง)
+        const BANKS_LIST = [
+            'กสิกรไทย (KBANK)',
+            'ไทยพาณิชย์ (SCB)',
+            'กรุงไทย (KTB)',
+            'กรุงเทพ (BBL)',
+            'กรุงศรีอยุธยา (BAY)',
+            'ทหารไทยธนชาต (ttb)',
+            'ออมสิน (GSB)',
+            'ธ.ก.ส. (BAAC)',
+            'อาคารสงเคราะห์ (GHB)',
+            'เกียรตินาคินภัทร (KKP)',
+            'ซีไอเอ็มบี ไทย (CIMBT)',
+            'ทิสโก้ (TISCO)',
+            'ยูโอบี (UOB)',
+            'แลนด์ แอนด์ เฮ้าส์ (LH Bank)',
+            'ไอซีบีซี (ไทย) (ICBC)',
+            'ไทยเครดิต (TCRB)',
+            'อิสลามแห่งประเทศไทย (IBANK)',
+            'พัฒนาวิสาหกิจขนาดกลางและขนาดย่อม (SME D Bank)',
+            'เพื่อการส่งออกและนำเข้า (EXIM Bank)',
+            'ซิตี้แบงก์ (Citibank)',
+            'สแตนดาร์ดชาร์เตอร์ด (SCBT)',
+            'เอชเอสบีซี (HSBC)',
+            'เจพีมอร์แกน เชส (JPM)',
+            'ธนาคารแห่งประเทศจีน (BOC)',
+            'เมกะ สากลพาณิชย์ (Mega ICBC)',
+            'พร้อมเพย์ / ทรูมันนี่ (PromptPay/TrueMoney)',
+            'อื่นๆ'
+        ];
+
+        // รหัสธนาคารต้นทาง 3 หลักใน Mini QR สลิปโอนเงินมาตรฐานไทย (BOT/ITMX)
+        const QR_BANK_CODES = {
+            '002': 'กรุงเทพ (BBL)',
+            '004': 'กสิกรไทย (KBANK)',
+            '006': 'กรุงไทย (KTB)',
+            '008': 'เจพีมอร์แกน เชส (JPM)',
+            '011': 'ทหารไทยธนชาต (ttb)',
+            '014': 'ไทยพาณิชย์ (SCB)',
+            '017': 'ซิตี้แบงก์ (Citibank)',
+            '020': 'สแตนดาร์ดชาร์เตอร์ด (SCBT)',
+            '022': 'ซีไอเอ็มบี ไทย (CIMBT)',
+            '024': 'ยูโอบี (UOB)',
+            '025': 'กรุงศรีอยุธยา (BAY)',
+            '026': 'เมกะ สากลพาณิชย์ (Mega ICBC)',
+            '030': 'ออมสิน (GSB)',
+            '031': 'เอชเอสบีซี (HSBC)',
+            '033': 'อาคารสงเคราะห์ (GHB)',
+            '034': 'ธ.ก.ส. (BAAC)',
+            '035': 'เพื่อการส่งออกและนำเข้า (EXIM Bank)',
+            '052': 'ธนาคารแห่งประเทศจีน (BOC)',
+            '066': 'อิสลามแห่งประเทศไทย (IBANK)',
+            '067': 'ทิสโก้ (TISCO)',
+            '069': 'เกียรตินาคินภัทร (KKP)',
+            '070': 'ไอซีบีซี (ไทย) (ICBC)',
+            '071': 'ไทยเครดิต (TCRB)',
+            '073': 'แลนด์ แอนด์ เฮ้าส์ (LH Bank)',
+            '098': 'พัฒนาวิสาหกิจขนาดกลางและขนาดย่อม (SME D Bank)'
+        };
 
         let currentUser = null;
         let allSlipRecords = [];
         let lastFilteredRecords = [];
         let currentScanData = null;
+        let pendingDeleteId = null;
         let bankChartInstance = null;
         let dailyChartInstance = null;
         let selectedRangeDays = 7;
         let currentPage = 1;
+        let ocrWorkerInstance = null;
+
+        // ===== Helper ความปลอดภัย & วันที่ =====
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // คืนวันที่ตามเวลาท้องถิ่นของเครื่อง (แก้ปัญหาก่อน 07:00 น. ในไทยกลายเป็นเมื่อวาน)
+        function getLocalDateStr(dateObj = new Date()) {
+            const yyyy = dateObj.getFullYear();
+            const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const dd = String(dateObj.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function setSelectValueSafe(selectEl, val, fallback = 'อื่นๆ') {
+            if (!selectEl) return;
+            const exists = Array.from(selectEl.options).some(o => o.value === val);
+            selectEl.value = exists ? val : fallback;
+        }
+
+        function populateBankSelects() {
+            const opts = BANKS_LIST.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+            const det = document.getElementById('detectedBank');
+            const edt = document.getElementById('editBank');
+            const flt = document.getElementById('filterBank');
+            if (det) det.innerHTML = opts;
+            if (edt) edt.innerHTML = opts;
+            if (flt) flt.innerHTML = `<option value="ALL">ทุกธนาคาร</option>` + opts;
+        }
+        populateBankSelects();
+
+        // ===== Ripple Effect บนปุ่ม .btn-motion =====
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('.btn-motion');
+            if (!btn || btn.disabled) return;
+            const rect = btn.getBoundingClientRect();
+            const size = Math.max(rect.width, rect.height);
+            const ripple = document.createElement('span');
+            const isLightBtn = btn.className.includes('bg-white') || btn.className.includes('bg-slate-100') || btn.className.includes('bg-slate-50');
+            ripple.className = 'ripple-wave' + (isLightBtn ? ' ripple-dark' : '');
+            ripple.style.width = ripple.style.height = `${size}px`;
+            ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+            ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+            btn.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 580);
+        });
+
+        // ===== Toast สั้นๆ =====
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const el = document.createElement('div');
+            const tone = type === 'success'
+                ? 'bg-emerald-600 text-white'
+                : type === 'error'
+                    ? 'bg-rose-600 text-white'
+                    : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900';
+            el.className = `animate-toast px-4 py-2.5 rounded-full text-xs font-medium shadow-lg pointer-events-auto ${tone}`;
+            el.innerText = message;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(8px)';
+                setTimeout(() => el.remove(), 260);
+            }, 2400);
+        }
+
+        // ===== สไลด์บาร์เมนูมือถือ =====
+        function openMobileDrawer() {
+            document.getElementById('mobileDrawer').classList.add('open');
+            document.getElementById('mobileDrawerOverlay').classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeMobileDrawer() {
+            document.getElementById('mobileDrawer').classList.remove('open');
+            document.getElementById('mobileDrawerOverlay').classList.remove('open');
+            document.body.style.overflow = '';
+        }
+        function jumpToUpload() {
+            const card = document.getElementById('uploadSlipCard');
+            if (card) {
+                card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                setTimeout(() => {
+                    const input = document.getElementById('slipInput');
+                    if (input) input.click();
+                }, 320);
+            }
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeMobileDrawer();
+                closeDeleteModal();
+                closeModal();
+                closeEditModal();
+                closeChangePassModal();
+            }
+        });
 
         function resetPageAndUpdate() {
             currentPage = 1;
@@ -763,23 +1061,27 @@
         function changePage(step) {
             currentPage += step;
             renderTable(getActiveRecords());
+            const sec = document.getElementById('sectionHistory');
+            if (sec && window.innerWidth < 768) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
-        // ===== โหมดมืด (Dark Mode) =====
-        function applySavedTheme() {
-            const isDark = localStorage.getItem('smart_slip_theme') === 'dark';
+        // ===== โหมดมืด (Toggle Switch Synced) =====
+        function setDarkMode(isDark) {
             document.documentElement.classList.toggle('dark', isDark);
-            const btn = document.getElementById('themeToggleBtn');
-            if (btn) btn.innerText = isDark ? '☀️' : '🌙';
-        }
-        function toggleDarkMode() {
-            const isDark = document.documentElement.classList.toggle('dark');
             localStorage.setItem('smart_slip_theme', isDark ? 'dark' : 'light');
-            const btn = document.getElementById('themeToggleBtn');
-            if (btn) btn.innerText = isDark ? '☀️' : '🌙';
+            const hCb = document.getElementById('themeToggleCheckbox');
+            const dCb = document.getElementById('drawerThemeCheckbox');
+            const hTh = document.getElementById('headerThemeThumb');
+            const dTh = document.getElementById('drawerThemeThumb');
+            if (hCb) hCb.checked = isDark;
+            if (dCb) dCb.checked = isDark;
+            if (hTh) hTh.innerText = isDark ? '🌙' : '☀️';
+            if (dTh) dTh.innerText = isDark ? '🌙' : '☀️';
             if (allSlipRecords.length > 0) renderCharts(getActiveRecords());
         }
-        applySavedTheme();
+        (function applySavedTheme() {
+            setDarkMode(localStorage.getItem('smart_slip_theme') === 'dark');
+        })();
 
         // ===== ระบบจดจำสถานะล็อกอิน (3 ชั้น) =====
         function saveLoginSession(user) {
@@ -816,7 +1118,7 @@
             if (savedUser) { currentUser = savedUser; setTimeout(() => enterDashboard(), 100); }
         })();
 
-        // Popup Modal
+        // ===== Popup Modal =====
         function showStatusPopup(type, title, message, showLoader = false) {
             const modal = document.getElementById('statusPopupModal');
             const icon = document.getElementById('popupIconCircle');
@@ -842,16 +1144,14 @@
             el.type = el.type === 'password' ? 'text' : 'password';
         }
 
-        // เปลี่ยนรหัสผ่าน
+        // ===== เปลี่ยนรหัสผ่าน =====
         function openChangePassModal() {
             document.getElementById('oldPasswordInput').value = '';
             document.getElementById('newPasswordInput').value = '';
             document.getElementById('confirmNewPasswordInput').value = '';
             document.getElementById('changePassModal').classList.remove('hidden');
         }
-        function closeChangePassModal() {
-            document.getElementById('changePassModal').classList.add('hidden');
-        }
+        function closeChangePassModal() { document.getElementById('changePassModal').classList.add('hidden'); }
         async function submitChangePassword() {
             const oldPassword = document.getElementById('oldPasswordInput').value.trim();
             const newPassword = document.getElementById('newPasswordInput').value.trim();
@@ -877,7 +1177,7 @@
             finally { btn.disabled = false; btn.innerText = 'บันทึกรหัสใหม่'; }
         }
 
-        // Register & Login
+        // ===== Register & Login =====
         document.getElementById('registerForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = document.getElementById('regBtn');
@@ -921,7 +1221,7 @@
                     currentUser = result.user;
                     if (remember) saveLoginSession(currentUser); else clearLoginSession();
                     showStatusPopup('success', 'เข้าสู่ระบบสำเร็จ', 'กำลังเปิดแดชบอร์ดของคุณ...', true);
-                    setTimeout(() => { closeStatusPopup(); enterDashboard(); }, 900);
+                    setTimeout(() => { closeStatusPopup(); enterDashboard(); }, 750);
                 } else showStatusPopup('error', 'รหัสผ่านไม่ถูกต้อง', 'กรุณาตรวจสอบชื่อผู้ใช้และรหัสผ่านอีกครั้ง');
             } catch (err) { showStatusPopup('error', 'เชื่อมต่อไม่สำเร็จ', err.message); }
             finally { btn.disabled = false; btn.innerText = 'เข้าสู่ระบบ'; }
@@ -930,34 +1230,51 @@
         function enterDashboard() {
             document.getElementById('authSection').classList.add('hidden');
             document.getElementById('dashboardSection').classList.remove('hidden');
-            document.getElementById('detectedDate').valueAsDate = new Date();
+            document.getElementById('detectedDate').value = getLocalDateStr();
 
             const isAdmin = currentUser.role === 'admin';
+            const roleText = isAdmin ? '👑 ผู้ดูแลระบบ (Admin)' : '👤 พนักงาน / ผู้ใช้งาน';
+            const initial = (currentUser.displayName || 'U').trim().charAt(0).toUpperCase();
+
             document.getElementById('welcomeUserText').innerText = `${currentUser.displayName} • ${isAdmin ? 'Admin Mode' : 'Standard User'}`;
             document.getElementById('sidebarUserName').innerText = currentUser.displayName;
-            document.getElementById('sidebarUserRole').innerText = isAdmin ? '👑 ผู้ดูแลระบบ (Admin)' : '👤 พนักงาน / ผู้ใช้งาน';
-            document.getElementById('sidebarAvatar').innerText = (currentUser.displayName || 'U').trim().charAt(0).toUpperCase();
+            document.getElementById('sidebarUserRole').innerText = roleText;
+            document.getElementById('sidebarAvatar').innerText = initial;
+            document.getElementById('drawerUserName').innerText = currentUser.displayName;
+            document.getElementById('drawerUserRole').innerText = roleText;
+            document.getElementById('drawerAvatar').innerText = initial;
             document.getElementById('adminBanner').classList.toggle('hidden', !isAdmin);
 
             const uploadCard = document.getElementById('uploadSlipCard');
             const chartCard = document.getElementById('chartDashboardCard');
             const navUploadLink = document.getElementById('navUploadLink');
+            const drawerUploadLink = document.getElementById('drawerUploadLink');
+            const mobileFab = document.getElementById('mobileFab');
+
             if (isAdmin) {
                 uploadCard.classList.add('hidden');
-                if (navUploadLink) navUploadLink.classList.add('hidden');
+                navUploadLink.classList.add('hidden');
+                drawerUploadLink.classList.add('hidden');
+                mobileFab.classList.add('hidden');
                 chartCard.classList.remove('lg:col-span-8');
                 chartCard.classList.add('lg:col-span-12');
             } else {
                 uploadCard.classList.remove('hidden');
-                if (navUploadLink) navUploadLink.classList.remove('hidden');
+                navUploadLink.classList.remove('hidden');
+                drawerUploadLink.classList.remove('hidden');
+                mobileFab.classList.remove('hidden');
                 chartCard.classList.remove('lg:col-span-12');
                 chartCard.classList.add('lg:col-span-8');
             }
 
             fetchRecordsFromSheet();
         }
+
         function logout() {
-            clearLoginSession(); currentUser = null; allSlipRecords = []; currentPage = 1;
+            clearLoginSession();
+            currentUser = null;
+            allSlipRecords = [];
+            currentPage = 1;
             document.getElementById('loginForm').reset();
             document.getElementById('dashboardSection').classList.add('hidden');
             document.getElementById('authSection').classList.remove('hidden');
@@ -968,12 +1285,7 @@
             const s = String(dateStr).trim();
             if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
             const d = new Date(s);
-            if (!isNaN(d.getTime())) {
-                const yyyy = d.getFullYear();
-                const mm = String(d.getMonth() + 1).padStart(2, '0');
-                const dd = String(d.getDate()).padStart(2, '0');
-                return `${yyyy}-${mm}-${dd}`;
-            }
+            if (!isNaN(d.getTime())) return getLocalDateStr(d);
             return s;
         }
 
@@ -985,10 +1297,18 @@
                 const res = await fetch(`${API_URL}?username=${encodeURIComponent(currentUser.username)}&role=${encodeURIComponent(currentUser.role)}`);
                 const result = await res.json();
                 if (result.status === 'success') {
-                    allSlipRecords = result.data.map(item => ({ ...item, date: normalizeDate(item.date) }));
+                    allSlipRecords = (result.data || []).map(item => ({
+                        ...item,
+                        id: String(item.id),
+                        amount: parseFloat(item.amount) || 0,
+                        date: normalizeDate(item.date)
+                    }));
                     if (currentUser.role === 'admin') populateAdminUserFilter();
                     updateDashboard();
                     syncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>ออนไลน์`;
+                } else {
+                    syncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>ผิดพลาด`;
+                    showToast(result.message || 'ดึงข้อมูลไม่สำเร็จ', 'error');
                 }
             } catch (e) {
                 syncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>เชื่อมต่อล้มเหลว`;
@@ -999,9 +1319,9 @@
             const select = document.getElementById('adminUserFilter');
             const prev = select.value;
             const users = {};
-            allSlipRecords.forEach(i => users[i.owner] = i.ownerName);
-            select.innerHTML = `<option value="ALL">🌐 ภาพรวมทั้งหมด (ทุกคนรวมกัน)</option>`;
-            Object.keys(users).forEach(k => select.innerHTML += `<option value="${k}">👤 ${users[k]} (${k})</option>`);
+            allSlipRecords.forEach(i => { users[i.owner] = i.ownerName; });
+            select.innerHTML = `<option value="ALL">🌐 ภาพรวมทั้งหมด (ทุกคนรวมกัน)</option>` +
+                Object.keys(users).map(k => `<option value="${escapeHtml(k)}">👤 ${escapeHtml(users[k])} (${escapeHtml(k)})</option>`).join('');
             if (Array.from(select.options).some(o => o.value === prev)) select.value = prev;
         }
 
@@ -1009,51 +1329,110 @@
             return allSlipRecords.some(item => item.date === date && Math.abs(item.amount - amount) < 0.01 && item.bank === bank);
         }
 
-        document.getElementById('slipInput').addEventListener('change', async (e) => {
+        // ===== ระบบอัปโหลดรูป (รองรับแตะเลือก + Drag & Drop + Ctrl+V) =====
+        document.getElementById('slipInput').addEventListener('change', (e) => {
             const file = e.target.files[0];
-            if (!file) return;
+            if (file) processSlipFile(file);
+            e.target.value = '';
+        });
+
+        const dropZone = document.getElementById('dropZoneLabel');
+        ['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-teal-500', 'bg-teal-50/70', 'dark:bg-teal-950/30');
+        }));
+        ['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-teal-500', 'bg-teal-50/70', 'dark:bg-teal-950/30');
+        }));
+        dropZone.addEventListener('drop', (e) => {
+            const file = e.dataTransfer?.files?.[0];
+            if (file && file.type.startsWith('image/')) processSlipFile(file);
+            else showToast('กรุณาวางไฟล์รูปภาพเท่านั้นครับ', 'error');
+        });
+
+        document.addEventListener('paste', (e) => {
+            if (!currentUser || currentUser.role === 'admin') return;
+            const tag = (document.activeElement?.tagName || '').toLowerCase();
+            if (tag === 'input' || tag === 'textarea') return;
+            const items = e.clipboardData?.items || [];
+            for (const item of items) {
+                if (item.type.startsWith('image/')) {
+                    const file = item.getAsFile();
+                    if (file) {
+                        showToast('วางรูปสลิปเรียบร้อย กำลังสแกน...', 'info');
+                        document.getElementById('uploadSlipCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        processSlipFile(file);
+                        break;
+                    }
+                }
+            }
+        });
+
+        async function processSlipFile(file) {
             document.getElementById('loadingBox').classList.remove('hidden');
             document.getElementById('resultBox').classList.add('hidden');
             document.getElementById('duplicateWarning').classList.add('hidden');
+            document.getElementById('qrBankDetectedHint').classList.add('hidden');
+            const progressBar = document.getElementById('ocrProgressBar');
+            const loadingText = document.getElementById('loadingText');
+            progressBar.style.width = '12%';
 
             try {
-                document.getElementById('loadingText').innerText = 'กำลังสแกน QR Code และปรับความคมชัดของรูป...';
-                const qrResult = await scanQRCode(file);
-                const compressedImg = await compressImage(file, 600, 0.78);
-                const ocrReadyCanvas = await preprocessImageForOCR(file);
+                loadingText.innerText = 'กำลังสแกน QR Code (เต็มภาพ + ครึ่งล่าง)...';
+                const [qrResult, compressedImg, ocrReadyCanvas] = await Promise.all([
+                    scanQRCode(file),
+                    compressImage(file, 650, 0.78),
+                    preprocessImageForOCR(file)
+                ]);
+                progressBar.style.width = '30%';
 
-                document.getElementById('loadingText').innerText = 'กำลังอ่านยอดเงินและชื่อผู้โอน-ผู้รับ (OCR ไทย)...';
-                const ocrText = await performOCR(ocrReadyCanvas);
+                loadingText.innerText = 'กำลังอ่านข้อความไทยและชื่อผู้โอน-ผู้รับ...';
+                const ocrText = await performOCR(ocrReadyCanvas, (pct) => {
+                    progressBar.style.width = `${Math.min(96, 30 + Math.round(pct * 0.66))}%`;
+                    loadingText.innerText = `กำลังอ่านข้อความบนสลิป... ${pct}%`;
+                });
 
+                const qrBank = parseBankFromSlipQR(qrResult);
+                const bank = qrBank || detectBankFromText(ocrText);
                 const amount = extractAmount(ocrText);
-                const bank = detectBank(ocrText, qrResult);
                 const names = extractNames(ocrText);
-                const todayStr = new Date().toISOString().split('T')[0];
+                const slipDate = extractDate(ocrText) || getLocalDateStr();
                 const hasQR = qrResult !== null;
 
                 currentScanData = { isVerified: (hasQR && amount > 0), hasQR, imageBase64: compressedImg };
                 document.getElementById('detectedAmount').value = amount > 0 ? amount.toFixed(2) : '';
-                document.getElementById('detectedBank').value = bank;
+                setSelectValueSafe(document.getElementById('detectedBank'), bank, 'อื่นๆ');
                 document.getElementById('detectedSender').value = names.sender;
                 document.getElementById('detectedReceiver').value = names.receiver;
-                document.getElementById('detectedDate').value = todayStr;
+                document.getElementById('detectedDate').value = slipDate;
+                document.getElementById('ocrRawDebug').innerText = (qrResult ? `[QR Data]\n${qrResult}\n\n` : '[QR Data] ไม่พบ\n\n') + `[OCR Text]\n${ocrText}`;
 
                 const badge = document.getElementById('verifyBadge');
                 badge.innerText = hasQR ? '✅ พบ QR Code' : '❌ ไม่พบ QR Code (บันทึกไม่ได้)';
                 badge.className = `text-[11px] px-2.5 py-0.5 rounded-full font-medium ${hasQR ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`;
 
-                if (amount > 0 && isDuplicateSlip(todayStr, amount, bank)) {
+                if (qrBank) {
+                    const hint = document.getElementById('qrBankDetectedHint');
+                    hint.innerText = `🏦 ระบุธนาคารจากรหัส QR Code ต้นทางโดยตรง: ${qrBank}`;
+                    hint.classList.remove('hidden');
+                }
+
+                if (amount > 0 && isDuplicateSlip(slipDate, amount, bank)) {
                     document.getElementById('duplicateWarning').classList.remove('hidden');
                 }
 
+                progressBar.style.width = '100%';
                 document.getElementById('loadingBox').classList.add('hidden');
                 document.getElementById('resultBox').classList.remove('hidden');
+                showToast(hasQR ? 'สแกนสลิปเสร็จแล้ว กรุณาตรวจสอบข้อมูล' : 'ไม่พบ QR Code บนรูปนี้', hasQR ? 'success' : 'error');
             } catch (err) {
                 showStatusPopup('error', 'อ่านรูปภาพไม่สำเร็จ', err.message);
                 document.getElementById('loadingBox').classList.add('hidden');
             }
-        });
+        }
 
+        // ===== บันทึกสลิปลง Google Sheets =====
         document.getElementById('saveBtn').addEventListener('click', async () => {
             if (currentUser && currentUser.role === 'admin') {
                 return showStatusPopup('error', 'ไม่สามารถบันทึกได้', 'โหมดแอดมินมีไว้สำหรับดูยอด แก้ไข และลบรายการเท่านั้นครับ');
@@ -1095,8 +1474,8 @@
                 const result = await res.json();
                 if (result.status === 'success') {
                     document.getElementById('resultBox').classList.add('hidden');
-                    document.getElementById('slipInput').value = '';
                     document.getElementById('detectedNote').value = '';
+                    currentScanData = null;
                     currentPage = 1;
                     await fetchRecordsFromSheet();
                     showStatusPopup('success', 'บันทึกสำเร็จ!', 'เพิ่มรายการลงบัญชีเรียบร้อยแล้ว');
@@ -1105,14 +1484,15 @@
             finally { btn.disabled = false; btn.innerText = '☁️ บันทึกลงบัญชี'; }
         });
 
+        // ===== แก้ไขรายการ =====
         function openEditModal(id) {
-            const item = allSlipRecords.find(r => r.id === id);
+            const item = allSlipRecords.find(r => r.id === String(id));
             if (!item) return;
             document.getElementById('editId').value = item.id;
             document.getElementById('editAmount').value = item.amount.toFixed(2);
             document.getElementById('editDate').value = item.date;
-            document.getElementById('editBank').value = item.bank;
-            document.getElementById('editCategory').value = item.category || 'ทั่วไป';
+            setSelectValueSafe(document.getElementById('editBank'), item.bank, 'อื่นๆ');
+            setSelectValueSafe(document.getElementById('editCategory'), item.category || 'ทั่วไป', 'ทั่วไป');
             document.getElementById('editSender').value = item.sender === '-' ? '' : item.sender;
             document.getElementById('editReceiver').value = item.receiver === '-' ? '' : item.receiver;
             document.getElementById('editNote').value = item.note || '';
@@ -1142,28 +1522,58 @@
                 if (result.status === 'success') {
                     closeEditModal();
                     await fetchRecordsFromSheet();
-                    showStatusPopup('success', 'แก้ไขเรียบร้อย', 'อัปเดตข้อมูลสลิปแล้วครับ');
+                    showToast('บันทึกการแก้ไขเรียบร้อย', 'success');
                 } else showStatusPopup('error', 'แก้ไขไม่สำเร็จ', result.message);
             } catch (err) { showStatusPopup('error', 'เกิดข้อผิดพลาด', err.message); }
             finally { btn.disabled = false; btn.innerText = '💾 บันทึกการแก้ไข'; }
         }
 
-        async function deleteRecord(id) {
-            showStatusPopup('success', 'กำลังลบรายการ...', 'กำลังส่งคำสั่งลบ ID: ' + id, true);
+        // ===== Popup ยืนยันก่อนลบ =====
+        function openDeleteConfirm(id) {
+            const item = allSlipRecords.find(r => r.id === String(id));
+            if (!item) return;
+            pendingDeleteId = item.id;
+            document.getElementById('deletePreviewText').innerHTML = `
+                <div class="flex justify-between font-semibold">
+                    <span>${escapeHtml(item.date)}</span>
+                    <span class="text-rose-600 dark:text-rose-400">฿${item.amount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
+                </div>
+                <div class="text-slate-600 dark:text-slate-300">🏦 ${escapeHtml(item.bank)}</div>
+                <div class="text-slate-500 dark:text-slate-400 truncate">จาก: ${escapeHtml(item.sender)} ➔ ถึง: ${escapeHtml(item.receiver)}</div>
+                ${item.note ? `<div class="text-slate-500 dark:text-slate-400 truncate">📝 ${escapeHtml(item.note)}</div>` : ''}
+            `;
+            document.getElementById('confirmDeleteModal').classList.remove('hidden');
+        }
+        function closeDeleteModal() {
+            pendingDeleteId = null;
+            document.getElementById('confirmDeleteModal').classList.add('hidden');
+        }
+        async function confirmDeleteRecord() {
+            if (!pendingDeleteId) return;
+            const targetId = pendingDeleteId;
+            const btn = document.getElementById('confirmDeleteBtn');
+            btn.disabled = true; btn.innerText = '⏳ กำลังลบ...';
             try {
                 const res = await fetch(API_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'delete', id: String(id).trim() })
+                    body: JSON.stringify({ action: 'delete', id: String(targetId).trim() })
                 });
                 const result = await res.json();
+                closeDeleteModal();
                 if (result.status === 'success') {
                     await fetchRecordsFromSheet();
-                    showStatusPopup('success', 'ลบสำเร็จ!', 'ลบรายการสลิปออกจากระบบเรียบร้อยแล้ว');
+                    showToast('ลบรายการออกจากระบบแล้ว', 'success');
                 } else showStatusPopup('error', 'ลบไม่สำเร็จ', result.message || 'ไม่พบรายการนี้ในระบบ');
-            } catch (err) { showStatusPopup('error', 'เกิดข้อผิดพลาด', 'ติดต่อหลังบ้านไม่ได้: ' + err.message); }
+            } catch (err) {
+                closeDeleteModal();
+                showStatusPopup('error', 'เกิดข้อผิดพลาด', 'ติดต่อหลังบ้านไม่ได้: ' + err.message);
+            } finally {
+                btn.disabled = false; btn.innerText = 'ยืนยันลบ';
+            }
         }
 
+        // ===== Export CSV =====
         function exportToCSV() {
             if (lastFilteredRecords.length === 0) return showStatusPopup('error', 'ไม่มีข้อมูล', 'ไม่มีรายการสำหรับส่งออกครับ');
             const headers = ['วันที่', 'ผู้บันทึก', 'ธนาคาร', 'หมวดหมู่', 'ผู้โอน', 'ผู้รับ', 'หมายเหตุ', 'ยอดเงิน (บาท)'];
@@ -1174,8 +1584,9 @@
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            link.download = `slip_report_${new Date().toISOString().split('T')[0]}.csv`;
+            link.download = `slip_report_${getLocalDateStr()}.csv`;
             link.click();
+            showToast('ส่งออกไฟล์ Excel/CSV เรียบร้อย', 'success');
         }
 
         function getActiveRecords() {
@@ -1188,7 +1599,7 @@
 
         function updateDashboard() {
             const active = getActiveRecords();
-            const todayStr = new Date().toISOString().split('T')[0];
+            const todayStr = getLocalDateStr();
             const monthStr = todayStr.slice(0, 7);
             let tAll = 0, tToday = 0, tMonth = 0;
             active.forEach(i => {
@@ -1206,6 +1617,7 @@
 
         function renderTable(records) {
             const tbody = document.getElementById('slipTableBody');
+            const mobileList = document.getElementById('slipMobileList');
             const fBank = document.getElementById('filterBank').value;
             const fMonth = document.getElementById('filterMonth').value;
             const startDate = document.getElementById('filterStartDate')?.value || '';
@@ -1230,7 +1642,6 @@
                 return b.date.localeCompare(a.date);
             });
 
-            // คำนวณ Pagination
             const pageSize = parseInt(document.getElementById('pageSizeSelect')?.value || '20', 10);
             const totalItems = lastFilteredRecords.length;
             const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
@@ -1247,38 +1658,80 @@
             document.getElementById('prevPageBtn').disabled = currentPage <= 1;
             document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
 
-            tbody.innerHTML = '';
-
             if (pageItems.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400 text-sm">ไม่พบรายการที่ตรงกับเงื่อนไข</td></tr>`;
+                mobileList.innerHTML = `<div class="py-10 text-center text-slate-400 text-sm">ไม่พบรายการที่ตรงกับเงื่อนไข</div>`;
                 return;
             }
-            pageItems.forEach(item => {
+
+            // วาดตารางบนคอม
+            tbody.innerHTML = pageItems.map(item => {
+                const safeId = escapeHtml(item.id);
                 const imgBtn = item.image
-                    ? `<button onclick="viewSlipImage('${item.id}')" class="btn-motion px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-medium">🖼️ ดูรูป</button>`
+                    ? `<button type="button" data-action="view" data-id="${safeId}" class="btn-motion px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-medium">🖼️ ดูรูป</button>`
                     : `<span class="text-xs text-slate-300">-</span>`;
-                tbody.innerHTML += `
+                return `
                     <tr class="hover:bg-teal-50/40 dark:hover:bg-slate-800/50 transition">
-                        <td class="py-3.5 px-4 whitespace-nowrap text-slate-600 dark:text-slate-300 font-medium">${item.date}</td>
-                        <td class="py-3.5 px-4"><span class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-900 rounded-lg text-[11px] font-medium">${item.ownerName}</span></td>
+                        <td class="py-3.5 px-4 whitespace-nowrap text-slate-600 dark:text-slate-300 font-medium">${escapeHtml(item.date)}</td>
+                        <td class="py-3.5 px-4"><span class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-900 rounded-lg text-[11px] font-medium">${escapeHtml(item.ownerName)}</span></td>
                         <td class="py-3.5 px-4">
-                            <div class="font-medium text-slate-900 dark:text-white">${item.bank}</div>
-                            <span class="inline-block mt-1 px-2 py-0.5 bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 rounded-md text-[10px] font-medium">${item.category || 'ทั่วไป'}</span>
+                            <div class="font-medium text-slate-900 dark:text-white">${escapeHtml(item.bank)}</div>
+                            <span class="inline-block mt-1 px-2 py-0.5 bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 rounded-md text-[10px] font-medium">${escapeHtml(item.category || 'ทั่วไป')}</span>
                         </td>
                         <td class="py-3.5 px-4">
-                            <div class="text-[11px] font-medium text-slate-800 dark:text-slate-200">จาก: ${item.sender}</div>
-                            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">ถึง: ${item.receiver}</div>
+                            <div class="text-[11px] font-medium text-slate-800 dark:text-slate-200">จาก: ${escapeHtml(item.sender)}</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">ถึง: ${escapeHtml(item.receiver)}</div>
                         </td>
-                        <td class="py-3.5 px-4 text-xs text-slate-500 dark:text-slate-400 max-w-[160px] truncate" title="${item.note || ''}">${item.note || '-'}</td>
+                        <td class="py-3.5 px-4 text-xs text-slate-500 dark:text-slate-400 max-w-[160px] truncate" title="${escapeHtml(item.note || '')}">${escapeHtml(item.note || '-')}</td>
                         <td class="py-3.5 px-4 text-center">${imgBtn}</td>
                         <td class="py-3.5 px-4 text-right font-bold text-slate-900 dark:text-white tabular-nums">฿${item.amount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
                         <td class="py-3.5 px-4 text-center whitespace-nowrap space-x-1.5 no-print">
-                            <button onclick="openEditModal('${item.id}')" class="btn-motion px-2 py-1 text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 rounded-lg text-[11px] font-medium">แก้ไข</button>
-                            <button onclick="deleteRecord('${item.id}')" class="btn-motion px-2 py-1 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 rounded-lg text-[11px] font-medium">ลบ</button>
+                            <button type="button" data-action="edit" data-id="${safeId}" class="btn-motion px-2.5 py-1 text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 rounded-lg text-[11px] font-medium">แก้ไข</button>
+                            <button type="button" data-action="delete" data-id="${safeId}" class="btn-motion px-2.5 py-1 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 rounded-lg text-[11px] font-medium">ลบ</button>
                         </td>
                     </tr>`;
-            });
+            }).join('');
+
+            // วาดการ์ดสำหรับมือถือ
+            mobileList.innerHTML = pageItems.map(item => {
+                const safeId = escapeHtml(item.id);
+                return `
+                    <div class="p-4 space-y-2.5 active:bg-slate-50 dark:active:bg-slate-800/40 transition">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(item.bank)}</div>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                    <span class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(item.date)}</span>
+                                    <span class="px-2 py-0.5 bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 rounded-md text-[10px] font-medium">${escapeHtml(item.category || 'ทั่วไป')}</span>
+                                    <span class="px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 rounded-md text-[10px] font-medium">${escapeHtml(item.ownerName)}</span>
+                                </div>
+                            </div>
+                            <div class="text-base font-bold text-teal-700 dark:text-teal-400 tabular-nums shrink-0">฿${item.amount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</div>
+                        </div>
+                        <div class="text-xs text-slate-600 dark:text-slate-300 space-y-0.5 bg-slate-50 dark:bg-slate-800/50 rounded-xl p-2.5">
+                            <div class="truncate"><span class="text-slate-400">จาก:</span> ${escapeHtml(item.sender)}</div>
+                            <div class="truncate"><span class="text-slate-400">ถึง:</span> ${escapeHtml(item.receiver)}</div>
+                            ${item.note ? `<div class="truncate text-slate-500 dark:text-slate-400"><span class="text-slate-400">หมายเหตุ:</span> ${escapeHtml(item.note)}</div>` : ''}
+                        </div>
+                        <div class="flex items-center gap-2 pt-0.5">
+                            ${item.image ? `<button type="button" data-action="view" data-id="${safeId}" class="btn-motion flex-1 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-medium">🖼️ ดูสลิป</button>` : ''}
+                            <button type="button" data-action="edit" data-id="${safeId}" class="btn-motion flex-1 py-2 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 rounded-xl text-xs font-medium">✏️ แก้ไข</button>
+                            <button type="button" data-action="delete" data-id="${safeId}" class="btn-motion flex-1 py-2 bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 rounded-xl text-xs font-medium">🗑️ ลบ</button>
+                        </div>
+                    </div>`;
+            }).join('');
         }
+
+        // Event Delegation สำหรับปุ่ม ดูรูป / แก้ไข / ลบ (ปลอดภัยจากอักขระพิเศษใน ID)
+        document.getElementById('sectionHistory').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-action][data-id]');
+            if (!btn) return;
+            const action = btn.getAttribute('data-action');
+            const id = btn.getAttribute('data-id');
+            if (action === 'view') viewSlipImage(id);
+            else if (action === 'edit') openEditModal(id);
+            else if (action === 'delete') openDeleteConfirm(id);
+        });
 
         document.getElementById('searchKeyword').addEventListener('input', resetPageAndUpdate);
         document.getElementById('clearFilterBtn').addEventListener('click', () => {
@@ -1290,6 +1743,7 @@
             document.getElementById('sortOrder').value = 'date_desc';
             currentPage = 1;
             updateDashboard();
+            showToast('ล้างตัวกรองทั้งหมดแล้ว');
         });
 
         function setChartRange(days) {
@@ -1297,15 +1751,12 @@
             document.querySelectorAll('.range-btn').forEach(btn => {
                 const isActive = parseInt(btn.getAttribute('data-range'), 10) === days;
                 btn.className = isActive
-                    ? 'range-btn btn-motion px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                    : 'range-btn btn-motion px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-400';
+                    ? 'range-btn btn-motion px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm whitespace-nowrap'
+                    : 'range-btn btn-motion px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-400 whitespace-nowrap';
             });
-            const subtitle = document.getElementById('chartRangeSubtitle');
-            if (subtitle) {
-                subtitle.innerText = days === 1
-                    ? 'แสดงข้อมูลเฉพาะวันนี้ (1 วัน)'
-                    : `แสดงข้อมูลย้อนหลัง ${days} วันล่าสุด`;
-            }
+            document.getElementById('chartRangeSubtitle').innerText = days === 1
+                ? 'แสดงข้อมูลเฉพาะวันนี้ (1 วัน)'
+                : `แสดงข้อมูลย้อนหลัง ${days} วันล่าสุด`;
             renderCharts(getActiveRecords());
         }
 
@@ -1320,12 +1771,9 @@
             for (let i = days - 1; i >= 0; i--) {
                 const d = new Date();
                 d.setDate(d.getDate() - i);
-                const yyyy = d.getFullYear();
-                const mm = String(d.getMonth() + 1).padStart(2, '0');
-                const dd = String(d.getDate()).padStart(2, '0');
-                dateKeys.push(`${yyyy}-${mm}-${dd}`);
+                dateKeys.push(getLocalDateStr(d));
                 displayLabels.push(`${d.getDate()}/${d.getMonth() + 1}`);
-                fullDateTips.push(`${d.getDate()}/${d.getMonth() + 1}/${yyyy + 543}`);
+                fullDateTips.push(`${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear() + 543}`);
             }
 
             const startDateKey = dateKeys[0];
@@ -1343,7 +1791,7 @@
                 : `฿${rangeTotal.toLocaleString('th-TH', { maximumFractionDigits: 0 })}`;
 
             const bankTotals = {};
-            rangeRecords.forEach(i => bankTotals[i.bank] = (bankTotals[i.bank] || 0) + i.amount);
+            rangeRecords.forEach(i => { bankTotals[i.bank] = (bankTotals[i.bank] || 0) + i.amount; });
             const hasBank = Object.keys(bankTotals).length > 0;
             const bankValues = hasBank ? Object.values(bankTotals) : [1];
             const bankSum = bankValues.reduce((a, b) => a + b, 0);
@@ -1370,7 +1818,7 @@
                     plugins: {
                         legend: {
                             position: 'bottom',
-                            labels: { color: tickColor, boxWidth: 9, boxHeight: 9, usePointStyle: true, pointStyle: 'circle', padding: 12, font: { family: 'Prompt', size: 11 } }
+                            labels: { color: tickColor, boxWidth: 9, boxHeight: 9, usePointStyle: true, pointStyle: 'circle', padding: 10, font: { family: 'Prompt', size: 11 } }
                         },
                         tooltip: {
                             enabled: hasBank,
@@ -1390,7 +1838,7 @@
             });
 
             const dailyTotals = {};
-            rangeRecords.forEach(i => dailyTotals[i.date] = (dailyTotals[i.date] || 0) + i.amount);
+            rangeRecords.forEach(i => { dailyTotals[i.date] = (dailyTotals[i.date] || 0) + i.amount; });
             const barValues = dateKeys.map(k => dailyTotals[k] || 0);
             const hasAnyValue = barValues.some(v => v > 0);
 
@@ -1447,57 +1895,179 @@
             });
         }
 
-        function preprocessImageForOCR(file) {
-            return new Promise((resolve) => {
+        // ============================================================
+        // ระบบอ่าน QR Code & OCR สลิปไทย (อัปเกรดความแม่นยำ v2)
+        // ============================================================
+
+        function loadImageFromFile(file) {
+            return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     const img = new Image();
-                    img.onload = () => {
-                        const canvas = document.createElement('canvas');
-                        const scale = img.width < 1000 ? 1.5 : 1;
-                        canvas.width = img.width * scale;
-                        canvas.height = img.height * scale;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                        const d = imgData.data;
-                        for (let i = 0; i < d.length; i += 4) {
-                            const gray = 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
-                            const contrast = gray > 155 ? 255 : (gray < 100 ? 0 : gray);
-                            d[i] = d[i+1] = d[i+2] = contrast;
-                        }
-                        ctx.putImageData(imgData, 0, 0);
-                        resolve(canvas);
-                    };
+                    img.onload = () => resolve(img);
+                    img.onerror = () => reject(new Error('ไฟล์รูปภาพเสียหายหรือไม่รองรับ'));
                     img.src = e.target.result;
                 };
+                reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปได้'));
                 reader.readAsDataURL(file);
             });
         }
 
-        function extractNames(text) {
-            const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 1);
-            const found = [];
-            const prefixRegex = /(นาย|นางสาว|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.|บจก\.|หจก\.|บริษัท|MR\.|MRS\.|MS\.|MISS|คุณ)\s*[ก-๙a-zA-Z][ก-๙a-zA-Z\s\.]{1,40}/i;
-            const labelRegex = /^(จาก|ผู้โอน|ถึง|ไปยัง|ผู้รับ|From|To)\s*[:\-]?\s*(.*)/i;
+        // สแกน QR แบบหลายจังหวะ: เต็มภาพ -> กลับสี -> ครึ่งล่าง (จุดวาง QR บนสลิปไทย) -> ขนาดจริง
+        async function scanQRCode(file) {
+            const img = await loadImageFromFile(file);
+            const canvas = document.getElementById('qrCanvas');
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-            for (let i = 0; i < lines.length; i++) {
-                const line = lines[i].replace(/\s+/g, ' ');
-                const mPrefix = line.match(prefixRegex);
-                if (mPrefix) {
-                    const clean = mPrefix[0].replace(/[^ก-๙a-zA-Z\s\.]/g, '').trim();
-                    if (clean.length > 3 && !found.includes(clean)) found.push(clean);
-                    continue;
-                }
-                const mLabel = line.match(labelRegex);
-                if (mLabel) {
-                    let candidate = (mLabel[2] || '').trim();
-                    if (candidate.length < 3 && lines[i + 1]) candidate = lines[i + 1].trim();
-                    candidate = candidate.replace(/[^ก-๙a-zA-Z\s\.]/g, '').trim();
-                    if (candidate.length > 3 && !found.includes(candidate)) found.push(candidate);
-                }
+            function tryDecode(sx, sy, sw, sh, maxDim, inversion) {
+                const scale = Math.min(1, maxDim / Math.max(sw, sh));
+                const dw = Math.max(1, Math.round(sw * scale));
+                const dh = Math.max(1, Math.round(sh * scale));
+                canvas.width = dw;
+                canvas.height = dh;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, dw, dh);
+                ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+                const data = ctx.getImageData(0, 0, dw, dh);
+                const code = jsQR(data.data, dw, dh, { inversionAttempts: inversion });
+                return code ? code.data : null;
             }
-            return { sender: found[0] || '', receiver: found[1] || '' };
+
+            const w = img.width, h = img.height;
+            return tryDecode(0, 0, w, h, 1200, 'dontInvert')
+                || tryDecode(0, 0, w, h, 1200, 'attemptBoth')
+                || tryDecode(0, Math.round(h * 0.42), w, Math.round(h * 0.58), 1000, 'attemptBoth')
+                || tryDecode(0, 0, w, h, 2200, 'attemptBoth');
+        }
+
+        // ดึงรหัสธนาคารต้นทาง 3 หลักจาก Mini QR มาตรฐานไทย (Tag 00 -> subTag 00=000001, subTag 01=BankCode)
+        function parseBankFromSlipQR(qrData) {
+            if (!qrData || typeof qrData !== 'string') return null;
+
+            // วิธีที่ 1: เดินโครงสร้าง TLV
+            try {
+                let pos = 0;
+                while (pos + 4 <= qrData.length) {
+                    const tag = qrData.slice(pos, pos + 2);
+                    const len = parseInt(qrData.slice(pos + 2, pos + 4), 10);
+                    if (isNaN(len) || pos + 4 + len > qrData.length) break;
+                    const val = qrData.slice(pos + 4, pos + 4 + len);
+                    pos += 4 + len;
+
+                    if (tag === '00' && val.includes('000001')) {
+                        let sub = 0;
+                        let isSlipVerify = false;
+                        while (sub + 4 <= val.length) {
+                            const sTag = val.slice(sub, sub + 2);
+                            const sLen = parseInt(val.slice(sub + 2, sub + 4), 10);
+                            if (isNaN(sLen) || sub + 4 + sLen > val.length) break;
+                            const sVal = val.slice(sub + 4, sub + 4 + sLen);
+                            sub += 4 + sLen;
+                            if (sTag === '00' && sVal === '000001') isSlipVerify = true;
+                            if (isSlipVerify && sTag === '01' && QR_BANK_CODES[sVal]) {
+                                return QR_BANK_CODES[sVal];
+                            }
+                        }
+                    }
+                }
+            } catch (e) {}
+
+            // วิธีที่ 2: จับแพทเทิร์นสำรอง 0000010103XXX
+            const m = qrData.match(/0000010103(\d{3})/);
+            if (m && QR_BANK_CODES[m[1]]) return QR_BANK_CODES[m[1]];
+
+            return null;
+        }
+
+        // เตรียมภาพสำหรับ Tesseract ภาษาไทย (ดึงคอนทราสต์นุ่มนวล ไม่ตัดขาว-ดำจนสระขาด)
+        async function preprocessImageForOCR(file) {
+            const img = await loadImageFromFile(file);
+            let scale = 1;
+            if (img.width < 900) scale = Math.min(1.8, 1150 / img.width);
+            else if (img.width > 1600) scale = 1280 / img.width;
+
+            const innerW = Math.round(img.width * scale);
+            const innerH = Math.round(img.height * scale);
+            const pad = 20;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = innerW + pad * 2;
+            canvas.height = innerH + pad * 2;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, pad, pad, innerW, innerH);
+
+            const imgData = ctx.getImageData(pad, pad, innerW, innerH);
+            const d = imgData.data;
+            const pixelCount = innerW * innerH;
+            const hist = new Uint32Array(256);
+            let lumSum = 0;
+
+            // แปลง Grayscale + เก็บสถิติความสว่าง
+            for (let i = 0; i < d.length; i += 4) {
+                const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+                d[i] = g;
+                hist[g]++;
+                lumSum += g;
+            }
+
+            const avgLum = lumSum / pixelCount;
+            const isDarkSlip = avgLum < 110;
+
+            // หาช่วง Percentile 2% - 98% เพื่อยืดคอนทราสต์แบบคงเส้นตัวอักษรไทยที่เนียนตา
+            const lowCut = pixelCount * 0.02;
+            const highCut = pixelCount * 0.98;
+            let low = 0, high = 255, acc = 0;
+            for (let i = 0; i < 256; i++) {
+                acc += hist[i];
+                if (acc >= lowCut) { low = i; break; }
+            }
+            acc = 0;
+            for (let i = 255; i >= 0; i--) {
+                acc += hist[i];
+                if (acc >= pixelCount - highCut) { high = i; break; }
+            }
+            const span = Math.max(40, high - low);
+
+            for (let i = 0; i < d.length; i += 4) {
+                let norm = ((d[i] - low) / span) * 255;
+                norm = Math.max(0, Math.min(255, norm));
+                if (isDarkSlip) norm = 255 - norm; // กลับสีสลิปพื้นมืดให้เป็นตัวอักษรเข้มบนพื้นสว่าง
+                d[i] = d[i + 1] = d[i + 2] = Math.round(norm);
+            }
+            ctx.putImageData(imgData, pad, pad);
+            return canvas;
+        }
+
+        async function performOCR(source, onProgress) {
+            const logger = (m) => {
+                if (m && m.status === 'recognizing text' && typeof onProgress === 'function') {
+                    onProgress(Math.round((m.progress || 0) * 100));
+                }
+            };
+            try {
+                if (!ocrWorkerInstance && typeof Tesseract.createWorker === 'function') {
+                    const worker = await Tesseract.createWorker({ logger });
+                    await worker.loadLanguage('tha+eng');
+                    await worker.initialize('tha+eng');
+                    await worker.setParameters({
+                        preserve_interword_spaces: '1',
+                        tessedit_pageseg_mode: '6'
+                    });
+                    ocrWorkerInstance = worker;
+                }
+                if (ocrWorkerInstance) {
+                    const res = await ocrWorkerInstance.recognize(source);
+                    if (typeof onProgress === 'function') onProgress(100);
+                    return res.data.text || '';
+                }
+            } catch (e) {
+                ocrWorkerInstance = null;
+            }
+            const fallback = await Tesseract.recognize(source, 'tha+eng', { logger });
+            return fallback.data.text || '';
         }
 
         function compressImage(file, maxWidth, quality) {
@@ -1519,69 +2089,208 @@
             });
         }
 
-        function scanQRCode(file) {
-            return new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const c = document.getElementById('qrCanvas');
-                        const ctx = c.getContext('2d');
-                        c.width = img.width; c.height = img.height;
-                        ctx.drawImage(img, 0, 0, c.width, c.height);
-                        const code = jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
-                        resolve(code ? code.data : null);
-                    };
-                    img.src = e.target.result;
-                };
-                reader.readAsDataURL(file);
-            });
-        }
+        // จับธนาคารจากข้อความ (เช็กธนาคารจริงก่อน "พร้อมเพย์" เสมอ!)
+        function detectBankFromText(text) {
+            const lines = (text || '').split('\n').map(l => l.trim()).filter(Boolean);
+            const headerChunk = lines.slice(0, Math.max(4, Math.ceil(lines.length * 0.4))).join(' ').toUpperCase();
+            const fullChunk = (text || '').toUpperCase();
 
-        async function performOCR(source) {
-            const result = await Tesseract.recognize(source, 'tha+eng');
-            return result.data.text;
-        }
-
-        function extractAmount(text) {
-            const matches = text.replace(/,/g, '').match(/\d+\.\d{2}/g);
-            return matches && matches.length > 0 ? Math.max(...matches.map(n => parseFloat(n))) : 0;
-        }
-
-        function detectBank(text, qrData) {
-            const c = (text + ' ' + (qrData || '')).toUpperCase();
-            const rules = [
-                { name: 'กสิกรไทย (KBANK)', keys: ['KBANK', 'K PLUS', 'KPLUS', 'กสิกร'] },
-                { name: 'ไทยพาณิชย์ (SCB)', keys: ['SCB', 'SCB EASY', 'ไทยพาณิชย์', 'แม่มณี'] },
-                { name: 'กรุงไทย (KTB)', keys: ['KTB', 'KRUNGTHAI', 'NEXT', 'กรุงไทย', 'เป๋าตัง'] },
-                { name: 'กรุงเทพ (BBL)', keys: ['BBL', 'BUALUANG', 'กรุงเทพ', 'บัวหลวง'] },
-                { name: 'กรุงศรีอยุธยา (BAY)', keys: ['BAY', 'KMA', 'KRUNGSRI', 'กรุงศรี'] },
-                { name: 'ทหารไทยธนชาต (ttb)', keys: ['TTB', 'TMB', 'TBANK', 'TTB TOUCH', 'ทหารไทย', 'ธนชาต'] },
-                { name: 'ออมสิน (GSB)', keys: ['GSB', 'MYMO', 'ออมสิน'] },
-                { name: 'ธ.ก.ส. (BAAC)', keys: ['BAAC', 'A-MOBILE', 'ธ.ก.ส.', 'ธกส', 'เพื่อการเกษตร'] },
-                { name: 'อาคารสงเคราะห์ (GHB)', keys: ['GHB', 'GHB ALL', 'ธอส', 'อาคารสงเคราะห์'] },
-                { name: 'เกียรตินาคินภัทร (KKP)', keys: ['KKP', 'KKP MOBILE', 'เกียรตินาคิน', 'ภัทร'] },
-                { name: 'ซีไอเอ็มบี ไทย (CIMBT)', keys: ['CIMB', 'CIMBT', 'ซีไอเอ็มบี'] },
+            const bankRules = [
+                { name: 'กสิกรไทย (KBANK)', keys: ['KBANK', 'K PLUS', 'KPLUS', 'KASIKORN', 'กสิกรไทย', 'กสิกร', 'MAKE BY K'] },
+                { name: 'ไทยพาณิชย์ (SCB)', keys: ['SCB EASY', 'SCB', 'SIAM COMMERCIAL', 'ไทยพาณิชย์', 'แม่มณี'] },
+                { name: 'กรุงไทย (KTB)', keys: ['KRUNGTHAI NEXT', 'KRUNGTHAI', 'KTB', 'กรุงไทย', 'เป๋าตัง'] },
+                { name: 'กรุงเทพ (BBL)', keys: ['BUALUANG', 'BANGKOK BANK', 'BBL', 'ธนาคารกรุงเทพ', 'บัวหลวง', 'กรุงเทพ'] },
+                { name: 'กรุงศรีอยุธยา (BAY)', keys: ['KRUNGSRI', 'KMA', 'BAY', 'กรุงศรีอยุธยา', 'กรุงศรี'] },
+                { name: 'ทหารไทยธนชาต (ttb)', keys: ['TTB TOUCH', 'TTB', 'TMB', 'TBANK', 'ทหารไทยธนชาต', 'ทหารไทย', 'ธนชาต'] },
+                { name: 'ออมสิน (GSB)', keys: ['MYMO', 'GSB', 'ออมสิน'] },
+                { name: 'ธ.ก.ส. (BAAC)', keys: ['A-MOBILE', 'BAAC', 'ธ.ก.ส.', 'ธกส', 'เพื่อการเกษตร'] },
+                { name: 'อาคารสงเคราะห์ (GHB)', keys: ['GHB ALL', 'GHB', 'ธอส', 'อาคารสงเคราะห์'] },
+                { name: 'เกียรตินาคินภัทร (KKP)', keys: ['KKP MOBILE', 'KKP', 'เกียรตินาคิน', 'ภัทร'] },
+                { name: 'ซีไอเอ็มบี ไทย (CIMBT)', keys: ['CIMB THAI', 'CIMBT', 'CIMB', 'ซีไอเอ็มบี'] },
                 { name: 'ทิสโก้ (TISCO)', keys: ['TISCO', 'ทิสโก้'] },
-                { name: 'ยูโอบี (UOB)', keys: ['UOB', 'TMRW', 'ยูโอบี'] },
-                { name: 'แลนด์ แอนด์ เฮ้าส์ (LH Bank)', keys: ['LHBANK', 'LH BANK', 'LHB YOU', 'แลนด์ แอนด์ เฮ้าส์'] },
+                { name: 'ยูโอบี (UOB)', keys: ['UOB TMRW', 'TMRW', 'UOB', 'ยูโอบี'] },
+                { name: 'แลนด์ แอนด์ เฮ้าส์ (LH Bank)', keys: ['LHB YOU', 'LH BANK', 'LHBANK', 'แลนด์ แอนด์ เฮ้าส์'] },
                 { name: 'ไอซีบีซี (ไทย) (ICBC)', keys: ['ICBC', 'ไอซีบีซี'] },
-                { name: 'ไทยเครดิต (TCRB)', keys: ['TCRB', 'ALPHA', 'ไทยเครดิต'] },
+                { name: 'ไทยเครดิต (TCRB)', keys: ['TCRB', 'ไทยเครดิต'] },
                 { name: 'อิสลามแห่งประเทศไทย (IBANK)', keys: ['IBANK', 'ISBT', 'อิสลาม'] },
-                { name: 'พัฒนาวิสาหกิจขนาดกลางและขนาดย่อม (SME D Bank)', keys: ['SMED', 'SME D', 'พัฒนาวิสาหกิจ'] },
+                { name: 'พัฒนาวิสาหกิจขนาดกลางและขนาดย่อม (SME D Bank)', keys: ['SME D', 'SMED', 'พัฒนาวิสาหกิจ'] },
                 { name: 'เพื่อการส่งออกและนำเข้า (EXIM Bank)', keys: ['EXIM', 'ส่งออกและนำเข้า'] },
-                { name: 'ซิตี้แบงก์ (Citibank)', keys: ['CITI', 'CITIBANK', 'ซิตี้แบงก์'] },
-                { name: 'สแตนดาร์ดชาร์เตอร์ด (SCBT)', keys: ['SCBT', 'STANDARD CHARTERED', 'สแตนดาร์ดชาร์เตอร์ด'] },
+                { name: 'ซิตี้แบงก์ (Citibank)', keys: ['CITIBANK', 'ซิตี้แบงก์'] },
+                { name: 'สแตนดาร์ดชาร์เตอร์ด (SCBT)', keys: ['STANDARD CHARTERED', 'SCBT', 'สแตนดาร์ดชาร์เตอร์ด'] },
                 { name: 'เอชเอสบีซี (HSBC)', keys: ['HSBC', 'เอชเอสบีซี'] },
-                { name: 'เจพีมอร์แกน เชส (JPM)', keys: ['JPM', 'JPMORGAN', 'เจพีมอร์แกน'] },
-                { name: 'ธนาคารแห่งประเทศจีน (BOC)', keys: ['BANK OF CHINA', 'BOC', 'ประเทศจีน'] },
-                { name: 'เมกะ สากลพาณิชย์ (Mega ICBC)', keys: ['MEGA ICBC', 'เมกะ'] },
-                { name: 'พร้อมเพย์ / ทรูมันนี่ (PromptPay/TrueMoney)', keys: ['TRUEMONEY', 'TRUE MONEY', 'PROMPTPAY', 'ทรูมันนี่', 'พร้อมเพย์'] }
+                { name: 'เจพีมอร์แกน เชส (JPM)', keys: ['JPMORGAN', 'เจพีมอร์แกน'] },
+                { name: 'ธนาคารแห่งประเทศจีน (BOC)', keys: ['BANK OF CHINA', 'ประเทศจีน'] },
+                { name: 'เมกะ สากลพาณิชย์ (Mega ICBC)', keys: ['MEGA ICBC', 'เมกะ'] }
             ];
-            for (const rule of rules) {
-                if (rule.keys.some(k => c.includes(k))) return rule.name;
+
+            // 1) เช็กส่วนหัวสลิปก่อน (ลดโอกาสอ่านชื่อธนาคารปลายทางผิดเป็นธนาคารต้นทาง)
+            for (const rule of bankRules) {
+                if (rule.keys.some(k => headerChunk.includes(k))) return rule.name;
+            }
+            // 2) เช็กทั้งสลิป
+            for (const rule of bankRules) {
+                if (rule.keys.some(k => fullChunk.includes(k))) return rule.name;
+            }
+            // 3) ค่อยเช็ก TrueMoney / พร้อมเพย์ เป็นลำดับสุดท้าย
+            if (['TRUEMONEY', 'TRUE MONEY', 'ทรูมันนี่', 'PROMPTPAY', 'พร้อมเพย์', 'วอลเล็ท'].some(k => fullChunk.includes(k))) {
+                return 'พร้อมเพย์ / ทรูมันนี่ (PromptPay/TrueMoney)';
             }
             return 'อื่นๆ';
+        }
+
+        // ดึงชื่อผู้โอน/ผู้รับ 3 กลยุทธ์ (ป้ายคำ -> บรรทัดเหนือเลขบัญชี -> คำนำหน้าชื่อ)
+        function isNoiseNameLine(str) {
+            if (!str) return true;
+            const s = str.trim();
+            if (s.length < 2) return true;
+            if (/^[\d\s\-xX\*\.\/:,]+$/.test(s)) return true;
+            if (/(โอนเงินสำเร็จ|ทำรายการสำเร็จ|จ่ายบิลสำเร็จ|เติมเงินสำเร็จ|ชำระเงินสำเร็จ|สแกน|ตรวจสอบสลิป|บันทึกช่วยจำ|รหัสอ้างอิง|เลขที่รายการ|ค่าธรรมเนียม|จำนวนเงิน|ยอดโอน|วันที่|เวลา|บาท|THB|BAHT|FEE|REF\.?|TRANSACTION|SUCCESS|COMPLETED|VERIFY|SCAN|SLIP|DATE|TIME|AMOUNT)/i.test(s)) return true;
+            if (/^(ธ\.|ธนาคาร|กสิกร|ไทยพาณิชย์|กรุงไทย|กรุงเทพ|กรุงศรี|ทหารไทย|ธนชาต|ออมสิน|ธ\.ก\.ส|ธอส|พร้อมเพย์|PROMPTPAY|KBANK|SCB|KTB|BBL|BAY|TTB|GSB|BAAC|GHB|KKP|UOB|CIMB|TISCO)/i.test(s)) return true;
+            if (/(\d{1,2}:\d{2}|ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)/.test(s)) return true;
+            return false;
+        }
+
+        function fixCommonThaiOcrTypos(s) {
+            return s
+                .replace(/^uาย\s*/i, 'นาย ')
+                .replace(/^น\.ล\.?\s*/i, 'น.ส. ')
+                .replace(/^uางสาว\s*/i, 'นางสาว ')
+                .replace(/^uาง\s*/i, 'นาง ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function cleanNameCandidate(raw) {
+            let s = fixCommonThaiOcrTypos(raw || '');
+            s = s.replace(/^(จากบัญชี|เข้าบัญชี|โอนให้|ผู้โอน|ผู้รับ|จาก|ถึง|ไปยัง|จาก:|ถึง:|From|To)\s*[:\-–•|]?\s*/i, '');
+            s = s.replace(/[^\u0E00-\u0E7Fa-zA-Z0-9\s\.\-&()'"]/g, ' ');
+            s = s.replace(/\s+(xxx|XXX|\*{2,}).*$/, '');
+            s = s.replace(/\s+/g, ' ').trim();
+            if (s.length < 2 || s.length > 60) return '';
+            if (isNoiseNameLine(s)) return '';
+            return s;
+        }
+
+        function extractNames(text) {
+            const lines = (text || '').split('\n').map(l => l.trim()).filter(l => l.length > 1);
+            let sender = '';
+            let receiver = '';
+
+            // กลยุทธ์ที่ 1: ดูจากป้ายคำ จาก / ถึง / ไปยัง / ผู้โอน / ผู้รับ
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                const mFrom = line.match(/^(?:จาก|ผู้โอน|จากบัญชี|From)\s*[:\-]?\s*(.*)/i);
+                if (mFrom && !sender) {
+                    let cand = cleanNameCandidate(mFrom[1]);
+                    if (!cand && lines[i + 1]) cand = cleanNameCandidate(lines[i + 1]);
+                    if (cand) sender = cand;
+                    continue;
+                }
+                const mTo = line.match(/^(?:ถึง|ไปยัง|ผู้รับ|เข้าบัญชี|โอนให้|To)\s*[:\-]?\s*(.*)/i);
+                if (mTo && !receiver) {
+                    let cand = cleanNameCandidate(mTo[1]);
+                    if (!cand && lines[i + 1]) cand = cleanNameCandidate(lines[i + 1]);
+                    if (cand && cand !== sender) receiver = cand;
+                }
+            }
+
+            // กลยุทธ์ที่ 2: ดูบรรทัดเหนือเลขบัญชีปิดบัง (xxx-x-x1234-x / *** / PromptPay ID) — แม่นมากสำหรับ KBANK/SCB/KTB/BBL
+            if (!sender || !receiver) {
+                const maskRegex = /(?:(?:x|X|\*){2,}[\s\-]*(?:x|X|\*|\d|\-){3,}|\b\d{3}[\-\s][xX\*\d][\-\s][xX\*\d]{4,}|รหัสพร้อมเพย์|หมายเลขพร้อมเพย์|รหัสร้านค้า|Biller\s*ID|PromptPay\s*ID|Wallet\s*ID)/i;
+                const anchoredNames = [];
+                for (let i = 0; i < lines.length; i++) {
+                    if (maskRegex.test(lines[i])) {
+                        for (let back = 1; back <= 2; back++) {
+                            if (i - back < 0) break;
+                            const cand = cleanNameCandidate(lines[i - back]);
+                            if (cand) {
+                                if (!anchoredNames.includes(cand)) anchoredNames.push(cand);
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (!sender && anchoredNames[0]) sender = anchoredNames[0];
+                if (!receiver) {
+                    const second = anchoredNames.find(n => n !== sender);
+                    if (second) receiver = second;
+                }
+            }
+
+            // กลยุทธ์ที่ 3: จับคำนำหน้าชื่อภาษาไทย/อังกฤษ (ตัวสำรอง)
+            if (!sender || !receiver) {
+                const prefixRegex = /(?:นาย|นางสาว|นาง|น\.ส\.|uาย|uางสาว|uาง|ด\.ช\.|ด\.ญ\.|บจก\.|หจก\.|บริษัท|ร้าน|คุณ|MR\.?|MRS\.?|MS\.?|MISS|K\.)\s*[\u0E00-\u0E7Fa-zA-Z][\u0E00-\u0E7Fa-zA-Z\s\.]{1,40}/i;
+                const prefixHits = [];
+                for (const rawLine of lines) {
+                    const m = rawLine.match(prefixRegex);
+                    if (m) {
+                        const cand = cleanNameCandidate(m[0]);
+                        if (cand && !prefixHits.includes(cand)) prefixHits.push(cand);
+                    }
+                }
+                if (!sender && prefixHits[0]) sender = prefixHits[0];
+                if (!receiver) {
+                    const nextHit = prefixHits.find(n => n !== sender);
+                    if (nextHit) receiver = nextHit;
+                }
+            }
+
+            return { sender, receiver };
+        }
+
+        // ดึงยอดเงิน (ตัดบรรทัดค่าธรรมเนียม/Fee ออกก่อน)
+        function extractAmount(text) {
+            const lines = (text || '').split('\n').map(l => l.trim()).filter(Boolean);
+            const contextualAmounts = [];
+            for (const line of lines) {
+                if (/(ค่าธรรมเนียม|fee)/i.test(line)) continue;
+                if (/(จำนวนเงิน|จำนวน|ยอดโอน|ยอดเงิน|ยอดรวม|บาท|amount|total|thb)/i.test(line)) {
+                    const ms = line.replace(/,/g, '').match(/\d+\.\d{2}/g);
+                    if (ms) ms.forEach(n => {
+                        const v = parseFloat(n);
+                        if (v > 0 && v < 100000000) contextualAmounts.push(v);
+                    });
+                }
+            }
+            if (contextualAmounts.length > 0) return Math.max(...contextualAmounts);
+
+            const cleanLines = lines.filter(l => !/(ค่าธรรมเนียม|fee|ref|เลขที่)/i.test(l)).join('\n');
+            const fallbackMatches = cleanLines.replace(/,/g, '').match(/\d+\.\d{2}/g);
+            if (fallbackMatches && fallbackMatches.length > 0) {
+                const nums = fallbackMatches.map(n => parseFloat(n)).filter(v => v > 0 && v < 100000000);
+                if (nums.length > 0) return Math.max(...nums);
+            }
+            return 0;
+        }
+
+        // ดึงวันที่ภาษาไทย/อังกฤษจากสลิป (เช่น 25 ธ.ค. 69 หรือ 25 ธันวาคม 2569)
+        function extractDate(text) {
+            const monthMap = {
+                'ม.ค.': '01', 'มค': '01', 'มกราคม': '01', 'jan': '01',
+                'ก.พ.': '02', 'กพ': '02', 'กุมภาพันธ์': '02', 'feb': '02',
+                'มี.ค.': '03', 'มีค': '03', 'มีนาคม': '03', 'mar': '03',
+                'เม.ย.': '04', 'เมย': '04', 'เมษายน': '04', 'apr': '04',
+                'พ.ค.': '05', 'พค': '05', 'พฤษภาคม': '05', 'may': '05',
+                'มิ.ย.': '06', 'มิย': '06', 'มิถุนายน': '06', 'jun': '06',
+                'ก.ค.': '07', 'กค': '07', 'กรกฎาคม': '07', 'jul': '07',
+                'ส.ค.': '08', 'สค': '08', 'สิงหาคม': '08', 'aug': '08',
+                'ก.ย.': '09', 'กย': '09', 'กันยายน': '09', 'sep': '09',
+                'ต.ค.': '10', 'ตค': '10', 'ตุลาคม': '10', 'oct': '10',
+                'พ.ย.': '11', 'พย': '11', 'พฤศจิกายน': '11', 'nov': '11',
+                'ธ.ค.': '12', 'ธค': '12', 'ธันวาคม': '12', 'dec': '12'
+            };
+            const m = (text || '').match(/(\d{1,2})\s*(ม\.?ค\.?|มกราคม|ก\.?พ\.?|กุมภาพันธ์|มี\.?ค\.?|มีนาคม|เม\.?ย\.?|เมษายน|พ\.?ค\.?|พฤษภาคม|มิ\.?ย\.?|มิถุนายน|ก\.?ค\.?|กรกฎาคม|ส\.?ค\.?|สิงหาคม|ก\.?ย\.?|กันยายน|ต\.?ค\.?|ตุลาคม|พ\.?ย\.?|พฤศจิกายน|ธ\.?ค\.?|ธันวาคม|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\s*(\d{2,4})/i);
+            if (!m) return '';
+            const day = parseInt(m[1], 10);
+            if (day < 1 || day > 31) return '';
+            const key = m[2].toLowerCase().replace(/\s/g, '');
+            const mm = monthMap[key] || monthMap[key.replace(/\./g, '')];
+            if (!mm) return '';
+            let year = parseInt(m[3], 10);
+            if (year < 100) year = 2500 + year - 543; // พ.ศ. 2 หลัก เช่น 69 -> 2026
+            else if (year > 2400) year = year - 543;  // พ.ศ. 4 หลัก เช่น 2569 -> 2026
+            if (year < 2015 || year > 2040) return '';
+            return `${year}-${mm}-${String(day).padStart(2, '0')}`;
         }
 
         function toDirectImageUrl(url) {
@@ -1593,17 +2302,20 @@
         }
 
         function viewSlipImage(id) {
-            const r = allSlipRecords.find(i => i.id === id);
+            const r = allSlipRecords.find(i => i.id === String(id));
             if (r && r.image) {
-                const directUrl = toDirectImageUrl(r.image);
-                document.getElementById('modalImage').src = directUrl;
+                document.getElementById('modalImage').src = toDirectImageUrl(r.image);
                 document.getElementById('openDriveLink').href = r.image;
                 document.getElementById('modalTitle').innerText = `🖼️ ${r.date} | ${r.sender} ➔ ${r.receiver}`;
                 document.getElementById('imageModal').classList.remove('hidden');
             } else showStatusPopup('error', 'ไม่พบรูปภาพ', 'รายการนี้ไม่มีไฟล์รูปภาพแนบไว้ครับ');
         }
-        function closeModal() { document.getElementById('imageModal').classList.add('hidden'); document.getElementById('modalImage').src = ''; }
+        function closeModal() {
+            document.getElementById('imageModal').classList.add('hidden');
+            document.getElementById('modalImage').src = '';
+        }
         document.getElementById('imageModal').addEventListener('click', e => { if (e.target.id === 'imageModal') closeModal(); });
+        document.getElementById('confirmDeleteModal').addEventListener('click', e => { if (e.target.id === 'confirmDeleteModal') closeDeleteModal(); });
     </script>
 </body>
 </html>
