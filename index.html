@@ -878,7 +878,7 @@
         // ===== ค่าที่ปรับแต่งได้ (Config) =====
         const API_URL = 'https://script.google.com/macros/s/AKfycbxIHwIzu1zqjETm059VVItDt4ZyaW9XrGE6UpVU51Y1kYh2GopwJ5FZdBbSCbWBF_hKZw/exec';
         const REMEMBER_KEY = 'smart_slip_saved_user';
-        const REMEMBER_DAYS = 30;
+        const REMEMBER_DAYS = 365;
 
         // รายชื่อธนาคารทั้งหมด (ใช้ชุดเดียวเติมทั้ง Dropdown เพิ่ม / แก้ไข / กรอง)
         const BANKS_LIST = [
@@ -2167,6 +2167,50 @@
             s = s.replace(/\s+(xxx|XXX|\*{2,}).*$/, '');
             s = s.replace(/\s+/g, ' ').trim();
             if (s.length < 2 || s.length > 60) return '';
+            // ============================================================
+        // ฟังก์ชันอัปเกรด v2.1: แก้สลิปธีมลวดลาย (K+), ชื่อขยะ, ยอดเงินตกจุด
+        // ============================================================
+
+        function isNoiseNameLine(str) {
+            if (!str) return true;
+            const s = str.trim();
+            if (s.length < 3) return true;
+            if (/^[\d\s\-xX\*\.\/:,]+$/.test(s)) return true;
+            // กรองขยะ OCR ที่มีตัวเลขปนกับตัวอักษรไทยสั้นๆ เช่น "i 55โม"
+            if (/\d/.test(s) && s.length < 12 && !/(ร้าน|บจก|หจก|บริษัท)/.test(s)) return true;
+            if (/(โอนเงินสำเร็จ|ทำรายการสำเร็จ|จ่ายบิลสำเร็จ|เติมเงินสำเร็จ|ชำระเงินสำเร็จ|สแกน|ตรวจสอบสลิป|บันทึกช่วยจำ|รหัสอ้างอิง|เลขที่รายการ|ค่าธรรมเนียม|จำนวนเงิน|จำนวน|ยอดโอน|วันที่|เวลา|บาท|THB|BAHT|FEE|REF\.?|TRANSACTION|SUCCESS|COMPLETED|VERIFY|SCAN|SLIP|DATE|TIME|AMOUNT)/i.test(s)) return true;
+            if (/^(ธ\.|ธนาคาร|กสิกร|ไทยพาณิชย์|กรุงไทย|กรุงเทพ|กรุงศรี|ทหารไทย|ธนชาต|ออมสิน|ธ\.ก\.ส|ธอส|พร้อมเพย์|รหัสพร้อมเพย์|PROMPTPAY|KBANK|SCB|KTB|BBL|BAY|TTB|GSB|BAAC|GHB|KKP|UOB|CIMB|TISCO)/i.test(s)) return true;
+            if (/(\d{1,2}:\d{2}|ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)/.test(s)) return true;
+            return false;
+        }
+
+        function fixCommonThaiOcrTypos(s) {
+            return (s || '')
+                .replace(/uาย/gi, 'นาย')
+                .replace(/น\.ล\.?/g, 'น.ส.')
+                .replace(/uางสาว/gi, 'นางสาว')
+                .replace(/uาง/gi, 'นาง')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function cleanNameCandidate(raw) {
+            let s = fixCommonThaiOcrTypos(raw || '');
+            // ตัดป้ายคำนำหน้า
+            s = s.replace(/^(จากบัญชี|เข้าบัญชี|โอนให้|ผู้โอน|ผู้รับ|จาก|ถึง|ไปยัง|จาก:|ถึง:|From|To)\s*[:\-–•|]?\s*/i, '');
+            // ถ้าพบคำนำหน้าชื่ออยู่กลางบรรทัด (เช่น "ฮ่- นาย อภชาต ออนทอง") ให้ตัดขยะด้านหน้าทิ้งทั้งหมด!
+            const prefixMatch = s.match(/(นาย|นางสาว|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.|บจก\.|หจก\.|บริษัท|ร้าน|คุณ|MR\.?|MRS\.?|MS\.?|MISS)\s*.+/i);
+            if (prefixMatch) {
+                s = prefixMatch[0];
+            }
+            // ลบอักขระพิเศษ
+            s = s.replace(/[^\u0E00-\u0E7Fa-zA-Z0-9\s\.\-&()'"]/g, ' ');
+            // ลบเลขบัญชีหรือขยะตัวเลข/อังกฤษเดี่ยวๆ ท้ายชื่อ (เช่น "4 y")
+            s = s.replace(/\s+(xxx|XXX|\*{2,}).*$/, '');
+            s = s.replace(/(\s+\d|\s+[a-zA-Z]){1,3}$/g, '');
+            s = s.replace(/\s+/g, ' ').trim();
+
+            if (s.length < 3 || s.length > 60) return '';
             if (isNoiseNameLine(s)) return '';
             return s;
         }
@@ -2176,91 +2220,94 @@
             let sender = '';
             let receiver = '';
 
-            // กลยุทธ์ที่ 1: ดูจากป้ายคำ จาก / ถึง / ไปยัง / ผู้โอน / ผู้รับ
+            // หาชื่อทั้งหมดที่มีตำแหน่งบรรทัดกำกับไว้
+            const candidates = [];
+            const prefixRegex = /(?:นาย|นางสาว|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.|บจก\.|หจก\.|บริษัท|ร้าน|คุณ|MR\.?|MRS\.?|MS\.?|MISS)\s*[\u0E00-\u0E7Fa-zA-Z][\u0E00-\u0E7Fa-zA-Z\s\.]{1,40}/i;
+
             for (let i = 0; i < lines.length; i++) {
                 const line = lines[i];
-                const mFrom = line.match(/^(?:จาก|ผู้โอน|จากบัญชี|From)\s*[:\-]?\s*(.*)/i);
-                if (mFrom && !sender) {
-                    let cand = cleanNameCandidate(mFrom[1]);
-                    if (!cand && lines[i + 1]) cand = cleanNameCandidate(lines[i + 1]);
-                    if (cand) sender = cand;
-                    continue;
-                }
-                const mTo = line.match(/^(?:ถึง|ไปยัง|ผู้รับ|เข้าบัญชี|โอนให้|To)\s*[:\-]?\s*(.*)/i);
-                if (mTo && !receiver) {
-                    let cand = cleanNameCandidate(mTo[1]);
-                    if (!cand && lines[i + 1]) cand = cleanNameCandidate(lines[i + 1]);
-                    if (cand && cand !== sender) receiver = cand;
+                const m = fixCommonThaiOcrTypos(line).match(prefixRegex);
+                if (m) {
+                    const cand = cleanNameCandidate(m[0]);
+                    if (cand && !candidates.some(c => c.name === cand)) {
+                        // เช็กว่าบรรทัดถัดๆ ไปมีคำว่า "พร้อมเพย์" หรือ "PromptPay" หรือไม่
+                        const nextText = (lines[i + 1] || '') + ' ' + (lines[i + 2] || '');
+                        const isPromptPayBlock = /(พร้อมเพย์|promptpay|รหัส|biller|wallet)/i.test(nextText);
+                        candidates.push({ name: cand, lineIndex: i, isPromptPayBlock });
+                    }
                 }
             }
 
-            // กลยุทธ์ที่ 2: ดูบรรทัดเหนือเลขบัญชีปิดบัง (xxx-x-x1234-x / *** / PromptPay ID) — แม่นมากสำหรับ KBANK/SCB/KTB/BBL
+            if (candidates.length >= 2) {
+                sender = candidates[0].name;
+                receiver = candidates[1].name;
+            } else if (candidates.length === 1) {
+                // ถ้าเจอชื่อเดียว ให้เช็กว่ามันเป็นบล็อกผู้รับ (พร้อมเพย์) หรือไม่
+                if (candidates[0].isPromptPayBlock) {
+                    receiver = candidates[0].name;
+                } else {
+                    sender = candidates[0].name;
+                }
+            }
+
+            // ตัวสำรอง: ใช้ป้ายคำ "จาก" / "ถึง" กรณีไม่มีคำนำหน้าชื่อ
             if (!sender || !receiver) {
-                const maskRegex = /(?:(?:x|X|\*){2,}[\s\-]*(?:x|X|\*|\d|\-){3,}|\b\d{3}[\-\s][xX\*\d][\-\s][xX\*\d]{4,}|รหัสพร้อมเพย์|หมายเลขพร้อมเพย์|รหัสร้านค้า|Biller\s*ID|PromptPay\s*ID|Wallet\s*ID)/i;
-                const anchoredNames = [];
                 for (let i = 0; i < lines.length; i++) {
-                    if (maskRegex.test(lines[i])) {
-                        for (let back = 1; back <= 2; back++) {
-                            if (i - back < 0) break;
-                            const cand = cleanNameCandidate(lines[i - back]);
-                            if (cand) {
-                                if (!anchoredNames.includes(cand)) anchoredNames.push(cand);
-                                break;
-                            }
-                        }
+                    const line = lines[i];
+                    if (!sender && /^(จาก|ผู้โอน|จากบัญชี|From)\s*[:\-]?/i.test(line)) {
+                        const c = cleanNameCandidate(line.replace(/^(จาก|ผู้โอน|จากบัญชี|From)\s*[:\-]?/i, '')) || cleanNameCandidate(lines[i + 1] || '');
+                        if (c && c !== receiver) sender = c;
                     }
-                }
-                if (!sender && anchoredNames[0]) sender = anchoredNames[0];
-                if (!receiver) {
-                    const second = anchoredNames.find(n => n !== sender);
-                    if (second) receiver = second;
-                }
-            }
-
-            // กลยุทธ์ที่ 3: จับคำนำหน้าชื่อภาษาไทย/อังกฤษ (ตัวสำรอง)
-            if (!sender || !receiver) {
-                const prefixRegex = /(?:นาย|นางสาว|นาง|น\.ส\.|uาย|uางสาว|uาง|ด\.ช\.|ด\.ญ\.|บจก\.|หจก\.|บริษัท|ร้าน|คุณ|MR\.?|MRS\.?|MS\.?|MISS|K\.)\s*[\u0E00-\u0E7Fa-zA-Z][\u0E00-\u0E7Fa-zA-Z\s\.]{1,40}/i;
-                const prefixHits = [];
-                for (const rawLine of lines) {
-                    const m = rawLine.match(prefixRegex);
-                    if (m) {
-                        const cand = cleanNameCandidate(m[0]);
-                        if (cand && !prefixHits.includes(cand)) prefixHits.push(cand);
+                    if (!receiver && /^(ถึง|ไปยัง|ผู้รับ|เข้าบัญชี|โอนให้|To)\s*[:\-]?/i.test(line)) {
+                        const c = cleanNameCandidate(line.replace(/^(ถึง|ไปยัง|ผู้รับ|เข้าบัญชี|โอนให้|To)\s*[:\-]?/i, '')) || cleanNameCandidate(lines[i + 1] || '');
+                        if (c && c !== sender) receiver = c;
                     }
-                }
-                if (!sender && prefixHits[0]) sender = prefixHits[0];
-                if (!receiver) {
-                    const nextHit = prefixHits.find(n => n !== sender);
-                    if (nextHit) receiver = nextHit;
                 }
             }
 
             return { sender, receiver };
         }
 
-        // ดึงยอดเงิน (ตัดบรรทัดค่าธรรมเนียม/Fee ออกก่อน)
+        // ดึงยอดเงิน (รองรับเคสจุดทศนิยมหาย เช่น "55 00 บาท" หรือ "55 บาท")
         function extractAmount(text) {
             const lines = (text || '').split('\n').map(l => l.trim()).filter(Boolean);
-            const contextualAmounts = [];
+            const amounts = [];
+
             for (const line of lines) {
-                if (/(ค่าธรรมเนียม|fee)/i.test(line)) continue;
-                if (/(จำนวนเงิน|จำนวน|ยอดโอน|ยอดเงิน|ยอดรวม|บาท|amount|total|thb)/i.test(line)) {
-                    const ms = line.replace(/,/g, '').match(/\d+\.\d{2}/g);
-                    if (ms) ms.forEach(n => {
+                if (/(ค่าธรรมเนียม|fee|เลขที่|ref|รหัส)/i.test(line)) continue;
+                const noComma = line.replace(/,/g, '');
+
+                // 1) แบบมีทศนิยม 2 ตำแหน่งปกติ เช่น 45.00, 55.00
+                const decMatches = noComma.match(/\d+\.\d{2}/g);
+                if (decMatches) {
+                    decMatches.forEach(n => {
                         const v = parseFloat(n);
-                        if (v > 0 && v < 100000000) contextualAmounts.push(v);
+                        if (v > 0 && v < 100000000) amounts.push({ v, priority: /(จำนวน|ยอด|บาท|amount|total|thb)/i.test(line) ? 3 : 2 });
                     });
                 }
-            }
-            if (contextualAmounts.length > 0) return Math.max(...contextualAmounts);
 
-            const cleanLines = lines.filter(l => !/(ค่าธรรมเนียม|fee|ref|เลขที่)/i.test(l)).join('\n');
-            const fallbackMatches = cleanLines.replace(/,/g, '').match(/\d+\.\d{2}/g);
-            if (fallbackMatches && fallbackMatches.length > 0) {
-                const nums = fallbackMatches.map(n => parseFloat(n)).filter(v => v > 0 && v < 100000000);
-                if (nums.length > 0) return Math.max(...nums);
+                // 2) แบบจุดทศนิยมหลุดเป็นช่องว่าง เช่น "55 00 บาท"
+                const spaceDec = noComma.match(/(\d{1,7})\s+(\d{2})\s*(บาท|thb)?/i);
+                if (spaceDec && /(บาท|thb|จำนวน|ยอด)/i.test(line)) {
+                    const v = parseFloat(`${spaceDec[1]}.${spaceDec[2]}`);
+                    if (v > 0 && v < 100000000) amounts.push({ v, priority: 2 });
+                }
+
+                // 3) แบบจำนวนเต็มหน้าคำว่า บาท เช่น "55 บาท"
+                const intBaht = noComma.match(/(\d{1,7})\s*(?:บาท|thb)/i);
+                if (intBaht) {
+                    const v = parseFloat(intBaht[1]);
+                    if (v > 0 && v < 100000000) amounts.push({ v, priority: 1 });
+                }
+            }
+
+            if (amounts.length > 0) {
+                // เรียงตามความน่าเชื่อถือ (priority) แล้วค่อยเอาค่ายอดเงินมากสุดในกลุ่มนั้น
+                amounts.sort((a, b) => (b.priority - a.priority) || (b.v - a.v));
+                return amounts[0].v;
             }
             return 0;
+        }
         }
 
         // ดึงวันที่ภาษาไทย/อังกฤษจากสลิป (เช่น 25 ธ.ค. 69 หรือ 25 ธันวาคม 2569)
