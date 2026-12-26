@@ -2309,7 +2309,47 @@
             return 0;
         }
         }
+        // ดึงยอดเงิน (รองรับทั้ง 45.00, 55.00, 55 00 บาท และ 55 บาท)
+        function extractAmount(text) {
+            const lines = (text || '').split('\n').map(l => l.trim()).filter(Boolean);
+            const amounts = [];
 
+            for (const line of lines) {
+                if (/(ค่าธรรมเนียม|fee|เลขที่|ref|รหัส)/i.test(line)) continue;
+                const noComma = line.replace(/,/g, '');
+
+                // 1) แบบมีทศนิยม 2 ตำแหน่งปกติ เช่น 45.00, 55.00
+                const decMatches = noComma.match(/\d+\.\d{2}/g);
+                if (decMatches) {
+                    decMatches.forEach(n => {
+                        const v = parseFloat(n);
+                        if (v > 0 && v < 100000000) {
+                            amounts.push({ v, priority: /(จำนวน|ยอด|บาท|amount|total|thb)/i.test(line) ? 3 : 2 });
+                        }
+                    });
+                }
+
+                // 2) แบบจุดทศนิยมหลุดเป็นช่องว่าง เช่น "55 00 บาท"
+                const spaceDec = noComma.match(/(\d{1,7})\s+(\d{2})\s*(บาท|thb)?/i);
+                if (spaceDec && /(บาท|thb|จำนวน|ยอด)/i.test(line)) {
+                    const v = parseFloat(`${spaceDec[1]}.${spaceDec[2]}`);
+                    if (v > 0 && v < 100000000) amounts.push({ v, priority: 2 });
+                }
+
+                // 3) แบบจำนวนเต็มหน้าคำว่า บาท เช่น "55 บาท"
+                const intBaht = noComma.match(/(\d{1,7})\s*(?:บาท|thb)/i);
+                if (intBaht) {
+                    const v = parseFloat(intBaht[1]);
+                    if (v > 0 && v < 100000000) amounts.push({ v, priority: 1 });
+                }
+            }
+
+            if (amounts.length > 0) {
+                amounts.sort((a, b) => (b.priority - a.priority) || (b.v - a.v));
+                return amounts[0].v;
+            }
+            return 0;
+        }
         // ดึงวันที่ภาษาไทย/อังกฤษจากสลิป (เช่น 25 ธ.ค. 69 หรือ 25 ธันวาคม 2569)
         function extractDate(text) {
             const monthMap = {
