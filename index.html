@@ -1400,7 +1400,22 @@
 
                 const qrBank = parseBankFromSlipQR(qrResult);
                 const bank = qrBank || detectBankFromText(ocrText);
-                const amount = extractAmount(ocrText);
+                let amount = extractAmount(ocrText);
+                let finalOcrText = ocrText;
+
+                // ถ้ารอบแรกหายอดเงินไม่เจอ (เช่น สลิป K+ ที่โหมดอ่านปกติข้ามตัวเลขข้าง QR Code)
+                // ให้ตัดเฉพาะโซนตัวเลขตรงกลาง-ล่าง (ไม่รวม QR Code ด้านขวา) แล้วอ่านซ้ำด้วยโหมด PSM 6
+                if (amount === 0) {
+                    loadingText.innerText = 'กำลังซูมอ่านเฉพาะโซนยอดเงิน...';
+                    const amountZoneUrl = await cropRegionForOCR(file, 0.0, 0.50, 0.76, 0.34);
+                    const amountOcrText = await performOCRRegion(amountZoneUrl);
+                    const retryAmount = extractAmount(amountOcrText);
+                    if (retryAmount > 0) {
+                        amount = retryAmount;
+                    }
+                    finalOcrText += `\n\n[Amount Zone OCR]\n${amountOcrText}`;
+                }
+
                 const names = extractNames(ocrText);
                 const slipDate = extractDate(ocrText) || getLocalDateStr();
                 const hasQR = qrResult !== null;
@@ -1411,7 +1426,7 @@
                 document.getElementById('detectedSender').value = names.sender;
                 document.getElementById('detectedReceiver').value = names.receiver;
                 document.getElementById('detectedDate').value = slipDate;
-                document.getElementById('ocrRawDebug').innerText = (qrResult ? `[QR Data]\n${qrResult}\n\n` : '[QR Data] ไม่พบ\n\n') + `[OCR Text]\n${ocrText}`;
+                document.getElementById('ocrRawDebug').innerText = (qrResult ? `[QR Data]\n${qrResult}\n\n` : '[QR Data] ไม่พบ\n\n') + `[OCR Text]\n${finalOcrText}`;
 
                 const badge = document.getElementById('verifyBadge');
                 badge.innerText = hasQR ? '✅ พบ QR Code' : '❌ ไม่พบ QR Code (บันทึกไม่ได้)';
@@ -2119,7 +2134,47 @@
                 reader.readAsDataURL(file);
             });
         }
+// ตัดเฉพาะโซนภาพที่ต้องการ (เช่น โซนยอดเงินไม่ให้ติด QR Code) แล้วแปลงขาวดำคมชัด
+        async function cropRegionForOCR(file, rx, ry, rw, rh) {
+            const img = await loadImageFromFile(file);
+            const sx = Math.round(img.width * rx);
+            const sy = Math.round(img.height * ry);
+            const sw = Math.max(1, Math.round(img.width * rw));
+            const sh = Math.max(1, Math.round(img.height * rh));
 
+            const scale = sw < 700 ? 2.0 : 1.5;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(sw * scale);
+            canvas.height = Math.round(sh * scale);
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+                const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                // เพิ่มคอนทราสต์ให้ตัวเลขสีเข้มเด่นบนพื้นสว่าง
+                const v = gray < 155 ? Math.max(0, gray - 40) : Math.min(255, gray + 55);
+                d[i] = d[i + 1] = d[i + 2] = v;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            return canvas.toDataURL('image/png');
+        }
+
+        // อ่านข้อความเฉพาะโซนยอดเงินด้วยโหมด PSM 6 (ไม่ข้ามคอลัมน์)
+        async function performOCRRegion(dataUrl) {
+            try {
+                const res = await Tesseract.recognize(dataUrl, 'eng', {
+                    tessedit_pageseg_mode: '6',
+                    tessedit_char_whitelist: '0123456789., '
+                });
+                return res.data.text || '';
+            } catch (e) {
+                return '';
+            }
+        }
         function detectBankFromText(text) {
             const lines = (text || '').split('\n').map(l => l.trim()).filter(Boolean);
             const headerChunk = lines.slice(0, Math.max(4, Math.ceil(lines.length * 0.4))).join(' ').toUpperCase();
@@ -2387,6 +2442,17 @@
                 else if (year >= 2550 && year <= 2600) year = year - 543;
                 if (day >= 1 && day <= 31 && mon >= 1 && mon <= 12 && year >= 2015 && year <= 2040) {
                     return `${year}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                }
+            }
+            // สำรองกรณี OCR อ่านตัวเดือนไทยเพี้ยนเป็นตัวเลข (เช่น "24 ธ.ค. 69" -> "2450 69 12:31น.")
+            const garbledDate = cleanText.match(/\b(\d{2})\d{1,2}\s+(\d{2})\s+\d{1,2}:\d{2}/);
+            if (garbledDate) {
+                const day = parseInt(garbledDate[1], 10);
+                let year = parseInt(garbledDate[2], 10);
+                if (year >= 58 && year <= 99) year = 2500 + year - 543;
+                if (day >= 1 && day <= 31 && year >= 2015 && year <= 2040) {
+                    const fallbackMonth = String(new Date().getMonth() + 1).padStart(2, '0');
+                    return `${year}-${fallbackMonth}-${String(day).padStart(2, '0')}`;
                 }
             }
             return '';
